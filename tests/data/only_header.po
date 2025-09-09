@@ -1,0 +1,4 @@
+# SPDX-License-Identifier: 0BSD
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"

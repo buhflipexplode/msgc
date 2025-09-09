@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: 0BSD
+#, fuzzy
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "hello"
+msgstr "salut"
+
+#, fuzzy
+msgid "maybe"
+msgstr "peut-etre"

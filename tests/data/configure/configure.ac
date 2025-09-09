@@ -1,0 +1,9 @@
+dnl SPDX-License-Identifier: 0BSD
+AC_INIT([vt],[1.0])
+AC_CONFIG_AUX_DIR([.])
+AM_INIT_AUTOMAKE([foreign])
+AC_PROG_CC
+AM_GNU_GETTEXT([external])
+AM_GNU_GETTEXT_VERSION([0.19])
+AC_CONFIG_FILES([Makefile])
+AC_OUTPUT

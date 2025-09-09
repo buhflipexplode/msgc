@@ -1,0 +1,62 @@
+# SPDX-License-Identifier: 0BSD
+#
+# Cases for the c-format checks of msgfmt -c.  Fields, separated by '|':
+#   description | Plural-Forms value | msgid | msgid_plural | msgstr or
+#   msgstr[0] | msgstr[1] | msgstr[2] | expected result (ok or err)
+# A non-empty msgid_plural makes the entry a plural entry.
+same directives|nplurals=2; plural=(n != 1);|a %s %d||b %s %d|||ok
+swapped types|nplurals=2; plural=(n != 1);|a %s %d||b %d %s|||err
+fewer directives|nplurals=2; plural=(n != 1);|a %s %d||b %s|||err
+missing directive|nplurals=2; plural=(n != 1);|a %s||b|||err
+extra directive|nplurals=2; plural=(n != 1);|a||b %d|||err
+numbered reorder|nplurals=2; plural=(n != 1);|a %1$s %2$d||b %2$d %1$s|||ok
+numbered type clash|nplurals=2; plural=(n != 1);|a %1$d %2$s||x %2$d %1$d|||err
+numbered fewer|nplurals=2; plural=(n != 1);|a %1$d %2$d||x %1$d|||err
+numbered more|nplurals=2; plural=(n != 1);|a %1$d||x %1$d %2$d|||err
+numbered skip in msgstr|nplurals=2; plural=(n != 1);|a %1$d||x %2$d|||err
+numbered skip in msgid|nplurals=2; plural=(n != 1);|a %2$d||x %1$d %2$d|||ok
+numbered repeat|nplurals=2; plural=(n != 1);|a %1$d %1$d||x %1$d|||ok
+mixed numbering in msgstr|nplurals=2; plural=(n != 1);|a %s %s||x %1$s %s|||err
+percent literal|nplurals=2; plural=(n != 1);|a %d%%||b %s%%|||err
+percent literal ok|nplurals=2; plural=(n != 1);|a %d%%||b %d%%|||ok
+bad conversion|nplurals=2; plural=(n != 1);|a %s||b %y|||err
+unfinished in msgstr|nplurals=2; plural=(n != 1);|a %d||x %d %|||err
+unfinished in msgid|nplurals=2; plural=(n != 1);|a %d %||x %d|||ok
+literal percent only|nplurals=2; plural=(n != 1);|100%||100 %|||ok
+many conversions|nplurals=2; plural=(n != 1);|a %ld %lu %5.2f %-*d %c %p %x||b %ld %lu %5.2f %-*d %c %p %x|||ok
+length modifiers|nplurals=2; plural=(n != 1);|a %5.2s %n %hhd %zu %jd %td %Lf||x %5.2s %n %hhd %zu %jd %td %Lf|||ok
+flags|nplurals=2; plural=(n != 1);|a %'d %#x %+d % d %05d||x %d %x %d %d %d|||ok
+d and i agree|nplurals=2; plural=(n != 1);|a %d||b %i|||ok
+d and u differ|nplurals=2; plural=(n != 1);|a %d||b %u|||err
+unsigned conversions agree|nplurals=2; plural=(n != 1);|a %o %X %u||x %u %o %x|||ok
+long and int differ|nplurals=2; plural=(n != 1);|a %ld||x %d|||err
+long long and long differ|nplurals=2; plural=(n != 1);|a %lld %llu||x %lld %ld|||err
+float conversions agree|nplurals=2; plural=(n != 1);|a %f||x %e|||ok
+star width counts|nplurals=2; plural=(n != 1);|a %d||x %*d|||err
+char and wide char differ|nplurals=2; plural=(n != 1);|a %c||x %lc|||err
+string and wide string differ|nplurals=2; plural=(n != 1);|a %ls||x %s|||err
+string and capital S differ|nplurals=2; plural=(n != 1);|a %s||x %S|||err
+pointer and string differ|nplurals=2; plural=(n != 1);|a %p||x %s|||err
+errno conversion|nplurals=2; plural=(n != 1);|a %m||x %m|||ok
+plural: all same|nplurals=2; plural=(n != 1);|%d file|%d files|%d plik|%d pliki||ok
+plural: type differs in form 1|nplurals=2; plural=(n != 1);|%d file|%d files|%d plik|%s pliki||err
+plural: form 0 drops directive|nplurals=2; plural=(n != 1);|%d file|%d files|jeden plik|%d pliki||ok
+plural: form 0 type differs|nplurals=2; plural=(n != 1);|%s file|%s files|%d plik|%s pliki||err
+plural: form 0 too many|nplurals=2; plural=(n != 1);|%s file|%s files|%s %s|%s pliki||err
+plural: form 1 drops directive|nplurals=2; plural=(n != 1);|%d file|%d files|%d plik|pliki||err
+plural: form 0 fewer of two|nplurals=2; plural=(n != 1);|%d %s|%d %s|%d|%d %s||ok
+plural: form 0 not a prefix|nplurals=2; plural=(n != 1);|%d %s|%d %s|%s|%d %s||err
+plural: form 0 reordered|nplurals=2; plural=(n != 1);|%d %s|%d %s|%s %d|%d %s||err
+plural: unreachable form|nplurals=3; plural=(n != 1);|%d|%d|a|%d|c|ok
+plural: reachable form 1 drops|nplurals=3; plural=(n != 1);|%d|%d|a|b|%d|err
+plural: msgid vs msgid_plural unchecked|nplurals=2; plural=(n != 1);|a %d|as %s|x|y %s||ok
+plural: one form only|nplurals=1; plural=0;|%d file|%d files|%d plik|||ok
+plural: one form drops|nplurals=1; plural=0;|%d file|%d files|plik|||err
+plural: french form 0 may drop|nplurals=2; plural=(n > 1);|%d file|%d files|fichier|%d fichiers||ok
+plural: russian form 0 may not drop|nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : (n%10>=2 && n%10<=4 && n%100/10 != 1) ? 1 : 2);|%d file|%d files|plik|%d pliki|%d plikow|err
+plural: form for a few values may drop|nplurals=3; plural=(n==1 ? 0 : n==2 ? 1 : 2);|%d file|%d files|%d a|b|%d c|ok
+plural: form for four values may drop|nplurals=2; plural=(n<4 ? 0 : 1);|%d file|%d files|x|%d y||ok
+plural: form for five values may not drop|nplurals=2; plural=(n<5 ? 0 : 1);|%d file|%d files|x|%d y||err
+plural: later form may not drop|nplurals=2; plural=(n>1);|%d file|%d files|%d a|b||err
+plural: untranslated entry is skipped|nplurals=2; plural=(n != 1);|%d file|%d files||y||ok
+plural: empty form is checked|nplurals=3; plural=(n != 1);|%d|%d|%d||%d|err

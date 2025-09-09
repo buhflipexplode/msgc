@@ -1,0 +1,26 @@
+# SPDX-License-Identifier: 0BSD
+textdomain: set
+gettext: hello
+dgettext: hello
+dcgettext: hello
+ngettext 1: one file
+ngettext 2: many files
+ngettext 0: many files
+dngettext: many files
+dcngettext: one file
+ngettext evaluates n once: one
+calls: 1
+pgettext: Open
+dpgettext: Open
+dcpgettext: Open
+npgettext 1: one folder
+npgettext 3: many folders
+dnpgettext: many folders
+dcnpgettext: one folder
+pgettext_expr: Open
+dpgettext_expr: Open
+dcpgettext_expr: Open
+npgettext_expr: one thing
+dnpgettext_expr: many things
+dcnpgettext_expr: many things
+long context: 1

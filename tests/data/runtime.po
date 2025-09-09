@@ -1,0 +1,51 @@
+# SPDX-License-Identifier: 0BSD
+# Catalog for the libintl runtime test (a made-up language "xx").
+msgid ""
+msgstr ""
+"Project-Id-Version: runtime 1\n"
+"Language: xx\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=(n==1 ? 0 : n%10>=2 && n%10<=4 && "
+"(n%100<10 || n%100>=20) ? 1 : 2);\n"
+
+msgid "hello"
+msgstr "witaj"
+
+msgid "caf\303\251"
+msgstr "kawiarnia \304\205\304\231"
+
+#, fuzzy
+msgid "fuzzy"
+msgstr "should not be found"
+
+msgid "empty"
+msgstr ""
+
+msgctxt "menu"
+msgid "Open"
+msgstr "Otworz"
+
+msgctxt "verb"
+msgid "Open"
+msgstr "Otwieraj"
+
+msgid "Open"
+msgstr "Otwarty"
+
+msgid "%d file"
+msgid_plural "%d files"
+msgstr[0] "%d plik"
+msgstr[1] "%d pliki"
+msgstr[2] "%d plikow"
+
+msgctxt "dir"
+msgid "%d folder"
+msgid_plural "%d folders"
+msgstr[0] "%d katalog"
+msgstr[1] "%d katalogi"
+msgstr[2] "%d katalogow"
+
+msgid "line\nbreak"
+msgstr "zlamanie\nlinii"

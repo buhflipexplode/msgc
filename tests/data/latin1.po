@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: 0BSD
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=ISO-8859-1\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "caf\351"
+msgstr "caf\351 \344"
+
+msgid "file"
+msgid_plural "files"
+msgstr[0] "plik \366"
+msgstr[1] "pliki \366"

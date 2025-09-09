@@ -1,0 +1,7 @@
+# SPDX-License-Identifier: 0BSD
+msgid "gamma"
+msgstr "G"
+
+msgctxt "c"
+msgid "alpha"
+msgstr "CA"

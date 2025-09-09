@@ -1,0 +1,7 @@
+# SPDX-License-Identifier: 0BSD
+msgid ""
+msgstr ""
+"Project-Id-Version: x\n"
+
+msgid "hello"
+msgstr "salut"

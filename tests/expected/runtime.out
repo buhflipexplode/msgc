@@ -1,0 +1,38 @@
+# SPDX-License-Identifier: 0BSD
+hello: witaj
+accent: kawiarnia ąę
+missing: not in the catalog
+fuzzy: fuzzy
+empty: empty
+no context: Otwarty
+menu: Otworz
+verb: Otwieraj
+unknown context: Open
+expr: Otworz
+newline: zlamanie
+linii
+files 0: 0 plikow | 0 katalogow
+files 1: 1 plik | 1 katalog
+files 2: 2 pliki | 2 katalogi
+files 4: 4 pliki | 4 katalogi
+files 5: 5 plikow | 5 katalogow
+files 11: 11 plikow | 11 katalogow
+files 12: 12 plikow | 12 katalogow
+files 21: 21 plikow | 21 katalogow
+files 22: 22 pliki | 22 katalogi
+files 25: 25 plikow | 25 katalogow
+files 101: 101 plikow | 101 katalogow
+files 102: 102 pliki | 102 katalogi
+files 111: 111 plikow | 111 katalogow
+files 112: 112 plikow | 112 katalogow
+files 122: 122 pliki | 122 katalogi
+files 1000: 1000 plikow | 1000 katalogow
+untranslated plural 1: x
+untranslated plural 2: xs
+unknown ctx plural 1: one
+unknown ctx plural 5: many
+rt2 hello: bonjour
+rt2 apple 0: pomme
+rt2 apple 1: pomme
+rt2 apple 2: pommes
+rt2 other: Open

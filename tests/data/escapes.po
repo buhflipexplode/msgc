@@ -1,0 +1,43 @@
+# SPDX-License-Identifier: 0BSD
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "alert"
+msgstr "\a"
+
+msgid "backspace"
+msgstr "\b"
+
+msgid "formfeed"
+msgstr "\f"
+
+msgid "newline"
+msgstr "x\ny\n"
+
+msgid "return"
+msgstr "\r"
+
+msgid "tab"
+msgstr "\t"
+
+msgid "vtab"
+msgstr "\v"
+
+msgid "quote"
+msgstr "say \"hi\""
+
+msgid "backslash"
+msgstr "a\\b"
+
+msgid "octal"
+msgstr "\101\1018\7z"
+
+msgid "hex"
+msgstr "\x41\x42\x6a!"
+
+msgid "hexlong"
+msgstr "A\x414B"
+
+msgid "nul"
+msgstr "keep\0drop"
