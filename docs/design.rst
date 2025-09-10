@@ -547,10 +547,10 @@ Known gaps
 * Header charset detection searches for ``charset=`` in the whole header,
   as the reference appears to.
 
-Decisions that need a maintainer
-================================
+Settled decisions
+=================
 
-* The compatibility version (``0.26``) and the form of the first
-  ``--version`` line; see Version string.
-* Whether the stand-ins should stay lenient or learn to fail where the
-  reference would, for example ``msginit`` in a language-neutral locale.
+* The compatibility version stays ``0.26``, and the first ``--version``
+  line keeps the form described in Version string.
+* The stand-ins stay lenient. They succeed wherever a build would
+  otherwise stop, and fail only on real I/O errors.
