@@ -1,0 +1,77 @@
+.\" SPDX-License-Identifier: 0BSD
+.Dd $Mdocdate$
+.Dt MSGMERGE 1
+.Os
+.Sh NAME
+.Nm msgmerge
+.Nd stand-in for the gettext catalog merger
+.Sh SYNOPSIS
+.Nm
+.Op Fl hqVv
+.Op Fl o Ar output-file
+.Op Fl U
+.Op Ar option ...
+.Ar def.po
+.Ar ref.pot
+.Sh DESCRIPTION
+This program does not merge.
+It exists so that package builds that call
+.Nm
+keep working.
+.Pp
+Without
+.Fl U
+the contents of
+.Ar def.po
+are written unchanged to the output file, or to standard output.
+With
+.Fl U
+.Pq Fl -update
+.Ar def.po
+is left untouched.
+Both input files must be readable.
+.Pp
+.Bl -tag -width Ds
+.It Fl o Ar file , Fl -output-file Ns = Ns Ar file
+Write to
+.Ar file ;
+.Sq -
+is standard output.
+.It Fl U , Fl -update
+Do not write anything.
+.It Fl h , Fl -help
+Print a usage message and exit.
+It mentions
+.Fl -update
+and
+.Fl -for-msgfmt ,
+which configuration scripts look for.
+.It Fl V , Fl -version
+Print the version and exit.
+.El
+.Pp
+All other options of the real tool are accepted and ignored, among them
+.Fl -backup ,
+.Fl -for-msgfmt ,
+.Fl -lang ,
+.Fl -no-fuzzy-matching ,
+.Fl -no-location ,
+.Fl -no-wrap ,
+.Fl -previous ,
+.Fl -quiet ,
+.Fl -sort-output ,
+.Fl -suffix ,
+.Fl C ,
+.Fl m ,
+.Fl N ,
+.Fl q ,
+.Fl s
+and
+.Fl w .
+.Sh EXIT STATUS
+.Ex -std
+A wrong number of operands and unreadable files are errors.
+.Sh SEE ALSO
+.Xr msgfmt 1 ,
+.Xr xgettext 1 ,
+.Xr msginit 1

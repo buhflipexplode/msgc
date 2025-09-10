@@ -1,0 +1,68 @@
+.\" SPDX-License-Identifier: 0BSD
+.Dd $Mdocdate$
+.Dt MSGINIT 1
+.Os
+.Sh NAME
+.Nm msginit
+.Nd stand-in for the gettext catalog initialiser
+.Sh SYNOPSIS
+.Nm
+.Op Fl hV
+.Op Fl D Ar directory
+.Op Fl i Ar input-file
+.Op Fl l Ar locale
+.Op Fl o Ar output-file
+.Op Ar option ...
+.Sh DESCRIPTION
+.Nm
+creates a PO file from a template.
+It copies the template and fills in the header fields; messages are not
+translated and no translator information is looked up.
+.Pp
+The header gets the current time as revision date (or the time given by
+.Ev SOURCE_DATE_EPOCH ) ,
+the language, the charset UTF-8, the transfer encoding 8bit, and a
+.Ic Plural-Forms
+field if the template has none.
+The fuzzy flag of the header is removed.
+Plural forms are known for Chinese, French, Indonesian, Japanese, Korean,
+Polish, Russian, Slovak, Czech, Thai, Ukrainian, Vietnamese and Brazilian
+Portuguese; other languages get
+.Ic nplurals=2; plural=(n != 1); .
+.Bl -tag -width Ds
+.It Fl i Ar file , Fl -input Ns = Ns Ar file
+The template.
+Without it, the only
+.Pa *.pot
+file of the directory is used.
+.It Fl D Ar directory , Fl -directory Ns = Ns Ar directory
+Directory of the template.
+.It Fl l Ar locale , Fl -locale Ns = Ns Ar locale
+Language and territory, for example
+.Ql de_DE.UTF-8 .
+Without it,
+.Ev LC_ALL ,
+.Ev LC_MESSAGES
+and
+.Ev LANG
+are consulted.
+.It Fl o Ar file , Fl -output-file Ns = Ns Ar file
+Output file;
+.Sq -
+is standard output.
+The default is
+.Pa locale.po
+without charset and modifier.
+.El
+.Pp
+.Fl -no-translator ,
+.Fl -no-wrap ,
+.Fl w
+and the other options of the real tool are accepted and ignored.
+.Sh EXIT STATUS
+.Ex -std
+An unreadable template, or no template at all, is an error.
+.Sh SEE ALSO
+.Xr msgfmt 1 ,
+.Xr msgmerge 1 ,
+.Xr xgettext 1

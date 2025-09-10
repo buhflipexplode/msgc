@@ -1,0 +1,37 @@
+.\" SPDX-License-Identifier: 0BSD
+.Dd $Mdocdate$
+.Dt MSGUNFMT 1
+.Os
+.Sh NAME
+.Nm msgunfmt
+.Nd write the messages of binary catalogs as PO text
+.Sh SYNOPSIS
+.Nm
+.Op Fl hV
+.Op Fl o Ar output-file
+.Op Ar option ...
+.Op Ar file ...
+.Sh DESCRIPTION
+.Nm
+reads binary
+.Pa .mo
+catalogs of either byte order, with or without hash table, and writes
+their messages as PO text.
+Without a file, or for
+.Sq - ,
+standard input is read.
+Contexts and plural forms are restored.
+The output has no comments and is not wrapped.
+The Java, C# and Tcl input modes of the real tool are not available.
+.Bl -tag -width Ds
+.It Fl o Ar file , Fl -output-file Ns = Ns Ar file
+Write to
+.Ar file ;
+the default is standard output.
+.El
+.Sh EXIT STATUS
+.Ex -std
+A file that is not a catalog is an error.
+.Sh SEE ALSO
+.Xr msgfmt 1 ,
+.Xr msgcat 1

@@ -1,0 +1,234 @@
+.\" SPDX-License-Identifier: 0BSD
+.Dd $Mdocdate$
+.Dt MSGFMT 1
+.Os
+.Sh NAME
+.Nm msgfmt
+.Nd compile message catalogs from PO files to binary MO files
+.Sh SYNOPSIS
+.Nm
+.Op Fl cfhVv
+.Op Fl a Ar number
+.Op Fl D Ar directory
+.Op Fl o Ar output-file
+.Op Fl -check-format
+.Op Fl -check-header
+.Op Fl -endianness Ns = Ns Ar order
+.Op Fl -no-convert
+.Op Fl -no-hash
+.Op Fl -statistics
+.Ar input-file ...
+.Sh DESCRIPTION
+.Nm
+reads one or more PO files and writes a single binary message catalog
+in the format that
+.Xr gettext 3
+implementations read.
+An
+.Ar input-file
+of
+.Sq -
+is standard input.
+When several files are given their entries are merged; a message that
+occurs twice is an error.
+.Pp
+Comments, obsolete entries
+.Pq Sq #~
+and entries without a translation are ignored.
+Entries marked
+.Sq fuzzy
+are ignored unless
+.Fl f
+is given.
+The header entry, the one with an empty message id, is always kept.
+.Pp
+The input may contain
+.Ic msgctxt ,
+.Ic msgid ,
+.Ic msgid_plural ,
+.Ic msgstr
+and
+.Ic msgstr[N]
+entries, strings split over several lines, and the escape sequences
+.Ql \ea \eb \ef \en \er \et \ev \e" \e\e ,
+octal escapes
+.Ql \eooo
+of up to three digits and hexadecimal escapes
+.Ql \exh...
+whose value is truncated to eight bits.
+A string ends at a NUL character.
+.Pp
+Messages are converted to UTF-8, using the charset named in the header,
+and the header is rewritten to say so.
+The conversion is built in for UTF-8, ASCII and ISO-8859-1.
+Other charsets are converted with
+.Xr iconv 3 .
+If non-ASCII text is found and the header names no charset,
+.Nm
+stops with an error.
+.Pp
+The options are:
+.Bl -tag -width Ds
+.It Fl a Ar number , Fl -alignment Ns = Ns Ar number
+Start every string of the catalog on a multiple of
+.Ar number
+bytes.
+The default is 1.
+.It Fl c , Fl -check
+Do what
+.Fl -check-format
+and
+.Fl -check-header
+do.
+.It Fl -check-format
+For messages marked
+.Sq c-format ,
+check that the translation uses the same conversion specifications as the
+original.
+Entries that are fuzzy, untranslated or marked
+.Sq no-c-format
+are not checked.
+Other format flags such as
+.Sq python-format
+are not checked.
+.It Fl -check-header
+Check the header entry: missing or still unchanged template fields are
+reported as warnings; a missing header, an invalid
+.Ic Plural-Forms
+field, a missing field when plural messages exist and a message with a
+number of plural forms other than
+.Ic nplurals
+are errors.
+.It Fl D Ar directory , Fl -directory Ns = Ns Ar directory
+Look for relative input file names in
+.Ar directory
+first, then in the current directory.
+May be repeated.
+.It Fl f , Fl -use-fuzzy
+Include fuzzy entries in the catalog.
+.It Fl h , Fl -help
+Print a usage message and exit.
+.It Fl -no-convert
+Keep the input charset.
+.It Fl -no-hash
+Leave the hash table out of the catalog.
+Readers then search the sorted table.
+.It Fl o Ar file , Fl -output-file Ns = Ns Ar file
+Write the catalog to
+.Ar file ;
+.Sq -
+is standard output.
+The default is
+.Pa messages.mo .
+Nothing is written if the input holds no entries.
+.It Fl -endianness Ns = Ns Ar order
+Write 32-bit numbers in
+.Cm big
+or
+.Cm little
+byte order.
+The default is the order of the host.
+.It Fl -statistics
+Print the number of translated, fuzzy and untranslated messages to
+standard error, for example
+.Dq 9 translated messages, 1 fuzzy translation, 2 untranslated messages. .
+Parts with a count of zero are left out, except for the translated count.
+.It Fl V , Fl -version
+Print the version and exit.
+.It Fl v , Fl -verbose
+Print the same counts as
+.Fl -statistics .
+.El
+.Pp
+These options are accepted and have no effect:
+.Fl C ,
+.Fl -check-compatibility ,
+.Fl -check-domain ,
+.Fl -check-accelerators ,
+.Fl -no-redundancy ,
+.Fl -strict ,
+and the parameters
+.Fl d ,
+.Fl L ,
+.Fl l ,
+.Fl r ,
+.Fl -source ,
+.Fl -template
+and
+.Fl -replace-text
+of the modes below.
+.Pp
+The output modes
+.Fl -java ,
+.Fl -java2 ,
+.Fl -csharp ,
+.Fl -csharp-resources ,
+.Fl -tcl ,
+.Fl -qt ,
+.Fl -desktop ,
+.Fl -xml ,
+.Fl -properties-input ,
+.Fl -properties-output ,
+.Fl -stringtable-input
+and
+.Fl -stringtable-output
+are not supported.
+.Nm
+says so and exits with status 1.
+.Sh CATALOG FORMAT
+The file starts with seven 32-bit words: the magic number
+.Li 0x950412de ,
+the revision (0), the number of strings
+.Va N ,
+the offsets of the table of original strings and of the table of
+translations, the size of the hash table and its offset.
+Each table has one pair (length without the NUL, offset) per string.
+The original strings are sorted bytewise.
+A message with a context is stored under
+.Dq context EOT msgid
+with EOT being the byte 4.
+A plural message is stored under
+.Dq msgid NUL msgid_plural
+and its translation holds the forms separated by NUL bytes.
+The hash table has the smallest prime number greater than or equal to
+.Li 4N/3
+entries and is laid out for readers that use the classic PJW hash
+and double hashing.
+The strings follow, all originals first, then all translations.
+.Sh EXIT STATUS
+.Ex -std
+A failed check still lets
+.Nm
+write the catalog, but the exit status is 1.
+.Sh EXAMPLES
+Compile a catalog and look at its statistics:
+.Pp
+.Dl msgfmt --statistics -o de.mo de.po
+.Pp
+Check the format strings and the header of every catalog of a package:
+.Pp
+.Dl msgfmt -c -o /dev/null de.po
+.Sh SEE ALSO
+.Xr msgunfmt 1 ,
+.Xr msgmerge 1 ,
+.Xr xgettext 1 ,
+.Xr gettext 3
+.Sh STANDARDS
+The PO and MO formats are those described in the documentation of the
+gettext library interface.
+The command line follows the usual behaviour of the tool of the same name
+from the gettext package.
+.Sh CAVEATS
+Messages containing the C99
+.Ic <inttypes.h>
+macro names such as
+.Ic <PRId64>
+are stored literally and not expanded.
+The check for
+.Sq python-format
+and the other non-C format flags, and the accelerator checks, are not done.
+The first line of
+.Fl -version
+has the form
+.Dq msgfmt (msgc, gettext-compatible) X.Y ,
+where X.Y is the gettext release whose behaviour is imitated.

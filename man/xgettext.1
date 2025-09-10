@@ -1,0 +1,99 @@
+.\" SPDX-License-Identifier: 0BSD
+.Dd $Mdocdate$
+.Dt XGETTEXT 1
+.Os
+.Sh NAME
+.Nm xgettext
+.Nd stand-in for the gettext message extractor
+.Sh SYNOPSIS
+.Nm
+.Op Fl hjV
+.Op Fl d Ar name
+.Op Fl D Ar directory
+.Op Fl f Ar file
+.Op Fl o Ar output-file
+.Op Fl p Ar directory
+.Op Ar option ...
+.Ar input-file ...
+.Sh DESCRIPTION
+This program extracts no messages.
+It writes a template with a valid header entry and nothing else, so that
+package builds that call
+.Nm
+keep working.
+.Pp
+The template goes to the file given with
+.Fl o ,
+or to
+.Pa name.po
+for
+.Fl d Ar name ,
+or to
+.Pa messages.po .
+.Fl p
+sets the directory.
+.Sq -
+as the output file is standard output.
+.Pp
+Every input file must be readable.
+The input files come from the command line and from the file named with
+.Fl f ,
+which has one name per line; blank lines and lines that start with
+.Sq #
+are skipped.
+If there is no input file at all, the exit status is 1 unless
+.Fl f
+was given; then no file is written, unless
+.Fl -force-po
+is given too.
+.Pp
+.Bl -tag -width Ds
+.It Fl d Ar name , Fl -default-domain Ns = Ns Ar name
+Output file name is
+.Pa name.po .
+.It Fl D Ar directory , Fl -directory Ns = Ns Ar directory
+Look for input files in
+.Ar directory .
+.It Fl f Ar file , Fl -files-from Ns = Ns Ar file
+Read input file names from
+.Ar file .
+.It Fl j , Fl -join-existing
+The output file must exist; it is left untouched.
+.It Fl o Ar file , Fl -output Ns = Ns Ar file
+Name of the output file.
+.It Fl p Ar directory , Fl -output-dir Ns = Ns Ar directory
+Directory of the output file.
+.It Fl -copyright-holder Ns = Ns Ar string
+Put
+.Ar string
+into the copyright line of the template.
+.It Fl -msgid-bugs-address Ns = Ns Ar address
+Set the
+.Ic Report-Msgid-Bugs-To
+header field.
+.It Fl -package-name Ns = Ns Ar name , Fl -package-version Ns = Ns Ar version
+Set the
+.Ic Project-Id-Version
+header field.
+.It Fl -omit-header
+Write an empty file.
+.It Fl -force-po
+Write a file even if the list of inputs is empty.
+.El
+.Pp
+All other options of the real tool, among them the keyword, flag,
+language, comment, location and wrapping options, are accepted and ignored.
+.Sh ENVIRONMENT
+.Bl -tag -width Ds
+.It Ev SOURCE_DATE_EPOCH
+If set to a number of seconds since the epoch, it replaces the current time
+in the
+.Ic POT-Creation-Date
+field.
+.El
+.Sh EXIT STATUS
+.Ex -std
+.Sh SEE ALSO
+.Xr msgfmt 1 ,
+.Xr msgmerge 1 ,
+.Xr msginit 1

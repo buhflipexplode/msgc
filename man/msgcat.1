@@ -1,0 +1,36 @@
+.\" SPDX-License-Identifier: 0BSD
+.Dd $Mdocdate$
+.Dt MSGCAT 1
+.Os
+.Sh NAME
+.Nm msgcat
+.Nd concatenate PO files (reduced version)
+.Sh SYNOPSIS
+.Nm
+.Op Fl hV
+.Op Fl o Ar output-file
+.Op Ar option ...
+.Op Ar file ...
+.Sh DESCRIPTION
+.Nm
+reads PO files and writes their entries as one catalog.
+When a message occurs more than once, the first definition is kept.
+Without a file, or for
+.Sq - ,
+standard input is read.
+.Pp
+Translator comments, source references and previous-message comments are
+not kept, strings are not wrapped, obsolete entries are dropped, and no
+charset conversion is done.
+All other options of the real tool are accepted and ignored.
+.Bl -tag -width Ds
+.It Fl o Ar file , Fl -output-file Ns = Ns Ar file
+Write to
+.Ar file ;
+the default is standard output.
+.El
+.Sh EXIT STATUS
+.Ex -std
+.Sh SEE ALSO
+.Xr msgfmt 1 ,
+.Xr msgunfmt 1
