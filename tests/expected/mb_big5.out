@@ -1,0 +1,39 @@
+# SPDX-License-Identifier: 0BSD
+msgid ""
+msgstr ""
+"Project-Id-Version: mb 1\n"
+"PO-Revision-Date: 2020-01-01 00:00+0000\n"
+"Last-Translator: T <t@example.invalid>\n"
+"Language-Team: none\n"
+"Language: xx\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgid "%d file"
+msgid_plural "%d files"
+msgstr[0] "%d α"
+
+msgid "at end"
+msgstr "xα"
+
+msgid "before hex"
+msgstr "么x41佢"
+
+msgid "before n"
+msgstr "αn么t"
+
+msgid "continued"
+msgstr "α么佢俞"
+
+msgid "escaped quote"
+msgstr "α\"佢"
+
+msgctxt "menu"
+msgid "with context"
+msgstr "俞"
+
+msgid "single"
+msgstr "A佢Z"
+

@@ -1,0 +1,38 @@
+# SPDX-License-Identifier: 0BSD
+# Catalog for the gettext and ngettext tests (language "xx", Polish plurals).
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Plural-Forms: nplurals=3; plural=(n==1 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
+
+msgid "hello"
+msgstr "witaj"
+
+msgid "tab\there"
+msgstr "TAB\tHERE"
+
+msgid "nl\n"
+msgstr "NL!\n"
+
+msgctxt "menu"
+msgid "open"
+msgstr "otworz-menu"
+
+msgid "open"
+msgstr "otworz"
+
+msgid "one file"
+msgid_plural "%d files"
+msgstr[0] "jeden plik"
+msgstr[1] "%d pliki"
+msgstr[2] "%d plikow"
+
+msgctxt "c"
+msgid "one thing"
+msgid_plural "many things"
+msgstr[0] "rzecz"
+msgstr[1] "rzeczy"
+msgstr[2] "rzeczy!"
+
+msgid "e\\n"
+msgstr "esc-lit"

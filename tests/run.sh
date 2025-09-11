@@ -15,7 +15,7 @@ BUILD=${MSGC_BUILD:-$(dirname "$TESTS")}
 CC=${MSGC_CC:-cc}
 export TESTS BUILD CC
 
-for p in msgfmt msgmerge xgettext msginit msgcat msgunfmt; do
+for p in msgfmt msgmerge xgettext msginit msgcat msgunfmt gettext ngettext; do
 	if [ ! -x "$BUILD/$p" ]; then
 		echo "run.sh: build the programs first (make)" >&2
 		exit 2
@@ -27,7 +27,7 @@ trap 'rm -rf "$T"' EXIT HUP INT TERM
 export T
 
 mkdir "$T/bin"
-for p in msgfmt msgmerge xgettext msginit msgcat msgunfmt; do
+for p in msgfmt msgmerge xgettext msginit msgcat msgunfmt gettext ngettext; do
 	cp "$BUILD/$p" "$T/bin/$p"
 done
 BIN=$T/bin
@@ -37,19 +37,25 @@ XGETTEXT=$BIN/xgettext
 MSGINIT=$BIN/msginit
 MSGCAT=$BIN/msgcat
 MSGUNFMT=$BIN/msgunfmt
-export BIN MSGFMT MSGMERGE XGETTEXT MSGINIT MSGCAT MSGUNFMT
+GETTEXT=$BIN/gettext
+NGETTEXT=$BIN/ngettext
+export BIN MSGFMT MSGMERGE XGETTEXT MSGINIT MSGCAT MSGUNFMT GETTEXT NGETTEXT
 
 if [ "${MSGC_DIFF:-0}" = 1 ]; then
 	REAL_MSGFMT=$(command -v msgfmt)
 	REAL_MSGMERGE=$(command -v msgmerge)
 	REAL_XGETTEXT=$(command -v xgettext)
 	REAL_MSGINIT=$(command -v msginit)
+	REAL_GETTEXT=$(command -v gettext)
+	REAL_NGETTEXT=$(command -v ngettext)
 	if [ -z "$REAL_MSGFMT" ] || [ -z "$REAL_MSGMERGE" ] ||
-	    [ -z "$REAL_XGETTEXT" ] || [ -z "$REAL_MSGINIT" ]; then
+	    [ -z "$REAL_XGETTEXT" ] || [ -z "$REAL_MSGINIT" ] ||
+	    [ -z "$REAL_GETTEXT" ] || [ -z "$REAL_NGETTEXT" ]; then
 		echo "run.sh: MSGC_DIFF=1 needs the reference tools in PATH" >&2
 		exit 2
 	fi
 	export REAL_MSGFMT REAL_MSGMERGE REAL_XGETTEXT REAL_MSGINIT
+	export REAL_GETTEXT REAL_NGETTEXT
 fi
 
 if [ $# -eq 0 ]; then

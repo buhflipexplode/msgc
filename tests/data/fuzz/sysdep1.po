@@ -1,0 +1,112 @@
+# SPDX-License-Identifier: 0BSD
+# Generated corpus of format strings with macros, flags and plural forms.
+msgid ""
+msgstr "Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "%c%s%%"
+msgstr ""
+
+#, c-format
+msgid "%5<PRIxPTR>"
+msgstr "%d"
+
+#, c-format
+msgctxt "c2"
+msgid "%.2<PRId64>%5d%-<PRIdLEAST64>%1$<PRIdLEAST64>"
+msgstr "%5<PRIuFAST32>%.2<PRIi32> "
+
+#, no-c-format
+msgid "%Id%.2<PRIx64>%.2<PRIu32>%zu"
+msgstr "%s%'<PRIdMAX>%5d"
+
+#, no-c-format
+msgctxt "c0"
+msgid "%5<PRIx64>%*d%*<PRIuFAST32><PRIx64>"
+msgstr ""
+
+#, no-c-format
+msgid "%1$<PRIu8>"
+msgstr "%0<PRIX8>%5<PRIi32>%1$<PRIdMAX>"
+
+#, fuzzy, c-format
+msgid "%0<PRIu32>%'<PRIdLEAST64>%-<PRIfoo>%1$5<PRIuPTR>"
+msgid_plural "%'<PRIdLEAST64>%2$.3<PRIX8>%zu"
+msgstr[0] "%5d%-<PRIxPTR>a<PRIuFAST32>"
+msgstr[1] "<PRIfoo>"
+
+#, c-format
+msgctxt "c2"
+msgid "%'<PRIu32><PRIo16>%5<PRIxPTR>%5<PRIX8>"
+msgid_plural "%5d%.3f"
+msgstr[0] "a"
+msgstr[1] "<PRIu32>%Id<PRIuPTR>"
+
+#, c-format
+msgid "%*<PRIdFAST64>"
+msgid_plural "%2$d"
+msgstr[0] "%1$5<PRIX8>"
+msgstr[1] "%1$s"
+
+#, c-format
+msgid "%.3f%zu%.2<PRIuFAST32>"
+msgstr "%0<PRIX8>a"
+
+#, c-format
+msgid "%2$.3<PRIX8>%*<PRIX8>%5<PRIxPTR><PRIX8>"
+msgstr ""
+
+msgid "<PRIu8>"
+msgstr "%ld"
+
+#, no-c-format
+msgid "%*<PRIu32>%c"
+msgstr ""
+
+#, c-format
+msgid "a%0<PRIx64>"
+msgstr "%.3f%1$5<PRIdMAX>%5<PRIdLEAST64>%5d"
+
+#, c-format
+msgid "%ld%.2<PRIuPTR>"
+msgstr "%d%.3f%zu%1$5<PRIdMAX>"
+
+#, c-format
+msgid "%-3.2u"
+msgstr "<PRIdFAST64>%<PRIX8>"
+
+#, no-c-format
+msgid "%%%d%1$<PRId64>%zu"
+msgstr "%2$.3<PRIdLEAST64>"
+
+#, no-c-format
+msgid "%Id%l<PRId64>"
+msgstr "%ld%5d%'<PRIi32>"
+
+#, c-format
+msgid "%.2<PRIu8>%5<PRIx64>"
+msgstr "%-<PRIi32>%5<PRIo16>%-3.2u"
+
+msgid "%'<PRIdLEAST64>%'<PRIxPTR>"
+msgstr "%0<PRIi32>"
+
+#, c-format
+msgid "%2$.3<PRIuPTR>%l<PRId64>%.2<PRIu32>%1$<PRId64>"
+msgstr "%1$s%1$5<PRIdLEAST64>%*d%<PRIx64>"
+
+#, c-format
+msgid "%1$s%s%s%lld"
+msgstr "%1$5<PRIo16>"
+
+#, c-format
+msgctxt "c0"
+msgid "%d%l<PRId64>%5<PRIdMAX>"
+msgstr ""
+
+#, c-format
+msgid "%1$5<PRIu8>%*<PRIx64>"
+msgstr "%ld"
+
+#, no-c-format
+msgid "%% "
+msgstr "%lld%-<PRIo16>%d"
+

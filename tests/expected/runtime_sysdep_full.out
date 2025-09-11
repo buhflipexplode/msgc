@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: 0BSD
+ilosc=42
+u32=7 i max=9
+wsk=   ff
+mieszane 1 2
+kontekst 10
+1 plik
+2 pliki
+not in the catalog
+explicit long 5
+macro long 6
+first
+first
+unknown macro

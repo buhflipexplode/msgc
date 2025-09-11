@@ -1,0 +1,103 @@
+# SPDX-License-Identifier: 0BSD
+# Messages whose c-format strings use <PRIxNN> macros.
+msgid ""
+msgstr ""
+"Project-Id-Version: sysdep 1\n"
+"PO-Revision-Date: 2020-01-01 00:00+0000\n"
+"Last-Translator: T <t@example.invalid>\n"
+"Language-Team: none\n"
+"Language: xx\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#, c-format
+msgid "count=%<PRId64>"
+msgstr "ilosc=%<PRId64>"
+
+#, c-format
+msgid "u32=%<PRIu32> and max=%<PRIuMAX>"
+msgstr "u32=%<PRIu32> i max=%<PRIuMAX>"
+
+#, c-format
+msgid "ptr=%5<PRIxPTR> same=%<PRIxPTR>"
+msgstr "wsk=%5<PRIxPTR>"
+
+#, c-format
+msgid "mixed %<PRIdPTR> %<PRId64>"
+msgstr "mieszane %<PRIdPTR> %<PRId64>"
+
+#, c-format
+msgid "width %*.*<PRIdLEAST64> %1$s"
+msgstr "x"
+
+#, c-format
+msgid "args %1$s %2$-8.3<PRIuFAST64>"
+msgstr "arg %2$-8.3<PRIuFAST64> %1$s"
+
+#, c-format
+msgid "msgid without macro %d"
+msgstr "translation with macro %<PRId64>"
+
+#, c-format
+msgid "msgid with macro %<PRId64>"
+msgstr "translation with other macro %d"
+
+#, c-format
+msgctxt "ctx"
+msgid "with context %<PRIo16>"
+msgstr "kontekst %<PRIo16>"
+
+#, c-format
+msgid "%<PRId64> file"
+msgid_plural "%<PRId64> files"
+msgstr[0] "%<PRId64> plik"
+msgstr[1] "%<PRId64> pliki"
+
+#, c-format
+msgid "long %ld"
+msgstr "explicit long %ld"
+
+#, c-format
+msgid "long %<PRId64>"
+msgstr "macro long %<PRId64>"
+
+#, c-format
+msgid "first %<PRIu64>"
+msgstr "first"
+
+#, c-format
+msgid "first %<PRIuMAX>"
+msgstr "second"
+
+#, c-format
+msgid "literal <PRId64> and %%<PRId64> and %<PRIfoo>"
+msgstr "unknown macro"
+
+#, c-format
+msgid "invalid %q %<PRId64>"
+msgstr "invalid id"
+
+#, c-format
+msgid "%l<PRId64>"
+msgstr "modifier before macro"
+
+msgid "no flag %<PRId64>"
+msgstr "without c-format"
+
+#, no-c-format
+msgid "no-c-format %<PRId64>"
+msgstr "no-c-format"
+
+#, fuzzy, c-format
+msgid "fuzzy %<PRId64>"
+msgstr "fuzzy"
+
+#, c-format
+msgid "empty %<PRId64>"
+msgstr ""
+
+#, c-format
+msgid "all kinds %<PRIdMAX> %<PRIi8> %<PRIo32> %<PRIuLEAST8> %<PRIxFAST16> %<PRIXPTR> %<PRIX64>"
+msgstr "wszystko"

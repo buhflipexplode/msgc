@@ -1,0 +1,117 @@
+# SPDX-License-Identifier: 0BSD
+# Generated corpus of format strings with macros, flags and plural forms.
+msgid ""
+msgstr "Content-Type: text/plain; charset=UTF-8\n"
+
+#, no-c-format
+msgctxt "c1"
+msgid "<PRId64>%-3.2u%d%5<PRIu32>"
+msgid_plural "%1$<PRIu8><PRIo16>%1$5<PRId64>%2$.3<PRIx64>"
+msgstr[0] "%-<PRIx64>"
+msgstr[1] "%*<PRId64>%<PRIfoo>%0<PRIdFAST64><PRIX8>"
+
+#, c-format
+msgid "%*d"
+msgstr "%s<PRIdLEAST64>%0<PRIu32>%5<PRIi32>"
+
+#, c-format
+msgctxt "c1"
+msgid "%2$.3<PRIi32>"
+msgid_plural "%1$5<PRIxPTR>"
+msgstr[0] "a%lld%0<PRIo16>"
+msgstr[1] "a%1$5<PRIu8>%5d%q"
+
+#, c-format
+msgctxt "c2"
+msgid "%da%<PRIx64>"
+msgstr "%'<PRIfoo>%1$5<PRIuFAST32>%5d"
+
+msgctxt "c1"
+msgid "%1$5<PRIo16>"
+msgstr "a%l<PRId64>%d"
+
+#, c-format
+msgid "a%1$5<PRIu8>"
+msgid_plural "%-<PRIx64>"
+msgstr[0] "%1$<PRIdLEAST64>%%%Id%l<PRId64>"
+msgstr[1] "%<PRId64>%1$s%-<PRIx64>"
+
+#, c-format
+msgid "%*d%5d%*d%c"
+msgstr "%-3.2u%*<PRIdMAX>%<PRIu8>"
+
+#, c-format
+msgid "a%5<PRIdFAST64>"
+msgstr "%5<PRIX8>%-<PRIdMAX>"
+
+#, c-format
+msgid "%'<PRIu32>"
+msgstr "%%%*<PRIxPTR>%'<PRIdFAST64>%0<PRIdLEAST64>"
+
+#, c-format
+msgid "%s%1$<PRIuPTR>"
+msgstr "%0<PRIuPTR>%5<PRIu32>%2$.3<PRIi32>"
+
+#, fuzzy, c-format
+msgctxt "c0"
+msgid "<PRIo16>%1$5<PRIdFAST64>%-3.2u"
+msgstr "%*d%5<PRIdLEAST64>%s%5d"
+
+#, no-c-format
+msgid "%0<PRIfoo><PRIfoo>"
+msgstr "%zu "
+
+#, no-c-format
+msgid "%1$5<PRIfoo>"
+msgstr "%<PRIi32>%ld"
+
+#, fuzzy, c-format
+msgid "%.2<PRIuPTR>"
+msgstr "%.3f%.2<PRIu32>%5<PRIuFAST32> "
+
+#, no-c-format
+msgid "%lld%zu %'<PRIX8>"
+msgstr "%ld%-3.2u%1$<PRIx64>%.2<PRIxPTR>"
+
+#, c-format
+msgid "%1$5<PRIo16>%d%-3.2u"
+msgstr "%-<PRIdLEAST64>%'<PRIxPTR>%5<PRIi32>"
+
+msgid "%1$s%.2<PRIuPTR>%-<PRIdMAX>%Id"
+msgstr "%s%*<PRIu8>%.2<PRIu8>%*d"
+
+#, c-format
+msgid "%0<PRIdFAST64>%.3f%.2<PRIuFAST32>"
+msgstr "%q%c%<PRIuFAST32>"
+
+msgid "%c"
+msgstr "<PRId64><PRIxPTR>"
+
+#, c-format
+msgid "%2$d"
+msgstr "%0<PRIuFAST32>%.2<PRIuPTR>"
+
+#, c-format
+msgid "%*<PRIdFAST64>"
+msgstr "%2$.3<PRIdMAX>%2$d%1$5<PRIo16>"
+
+#, c-format
+msgid "%2$d%*d%<PRIxPTR>%*<PRIx64>"
+msgstr "%1$<PRIuPTR>%1$<PRIdMAX>%5<PRIu8>"
+
+#, fuzzy, c-format
+msgid "%l<PRId64>"
+msgstr "<PRIX8>%l<PRId64>%d%2$.3<PRIx64>"
+
+#, c-format
+msgid "<PRIX8>%lld"
+msgid_plural "%0<PRIX8>%ld%lld%0<PRIxPTR>"
+msgstr[0] "%d%1$5<PRIxPTR>"
+msgstr[1] "%d"
+
+#, c-format
+msgid "%5<PRIi32>"
+msgid_plural "%.2<PRIuFAST32>%q%0<PRIX8>%ld"
+msgstr[0] "%l<PRId64>"
+msgstr[1] "%0<PRIi32>%1$5<PRIdLEAST64>%%"
+

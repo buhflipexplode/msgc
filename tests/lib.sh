@@ -8,7 +8,8 @@
 #   BUILD       directory holding the built programs
 #   T           scratch directory for this run
 #   BIN         directory with copies of the programs under test
-#   MSGFMT, MSGMERGE, XGETTEXT, MSGINIT, MSGCAT, MSGUNFMT   their paths
+#   MSGFMT, MSGMERGE, XGETTEXT, MSGINIT, MSGCAT, MSGUNFMT, GETTEXT, NGETTEXT
+#               their paths
 #   CC          C compiler for the header and runtime tests
 #   REAL_*      reference tools; set only when MSGC_DIFF=1
 
@@ -122,6 +123,25 @@ mkpo() {
 			printf 'msgstr "%s"\n' "$5"
 		fi
 	} >"$1"
+}
+
+# with_env VAR VALUE COMMAND...: run COMMAND with VAR set to VALUE, then
+# restore VAR.  Assignments in front of a shell function would not be
+# portable.
+with_env() {
+	_v=$1
+	_x=$2
+	shift 2
+	eval "_set=\${$_v+x}; _old=\${$_v-}"
+	eval "$_v=\$_x; export $_v"
+	"$@"
+	_r=$?
+	if [ -n "$_set" ]; then
+		eval "$_v=\$_old; export $_v"
+	else
+		unset "$_v"
+	fi
+	return $_r
 }
 
 # each_case TABLE VAR...: not used; tables are read with IFS='|' loops.

@@ -1,0 +1,45 @@
+# SPDX-License-Identifier: 0BSD
+# Test catalog: every translation uses characters whose second byte is 0x5C.
+msgid ""
+msgstr ""
+"Project-Id-Version: mb 1\n"
+"PO-Revision-Date: 2020-01-01 00:00+0000\n"
+"Last-Translator: T <t@example.invalid>\n"
+"Language-Team: none\n"
+"Language: xx\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=JOHAB\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgid "at end"
+msgstr "xÛ\"
+
+msgid "before n"
+msgstr "Û\nå\t"
+
+msgid "before hex"
+msgstr "å\x41ç\"
+
+msgid "escaped quote"
+msgstr "Û\\"ç\"
+
+msgid "continued"
+msgstr ""
+"Û\å\"
+"ç\á\"
+
+msgctxt "menu"
+msgid "with context"
+msgstr "á\"
+
+#, c-format
+msgid "%d file"
+msgid_plural "%d files"
+msgstr[0] "%d Û\"
+
+msgid "single"
+msgstr "Aç\Z"
+
+#~ msgid "obsolete"
+#~ msgstr "å\"
