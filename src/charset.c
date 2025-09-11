@@ -79,6 +79,76 @@ cs_has_non_ascii(const char *s)
 	return 0;
 }
 
+enum cs_mb
+cs_mb_kind(const char *name)
+{
+	if (name == NULL)
+		return CS_MB_NONE;
+	if (ieq(name, "BIG5") || ieq(name, "CP950"))
+		return CS_MB_BIG5;
+	if (ieq(name, "BIG5-HKSCS"))
+		return CS_MB_BIG5HKSCS;
+	if (ieq(name, "GBK"))
+		return CS_MB_GBK;
+	if (ieq(name, "GB18030"))
+		return CS_MB_GB18030;
+	if (ieq(name, "SHIFT_JIS") || ieq(name, "CP932"))
+		return CS_MB_SJIS;
+	if (ieq(name, "JOHAB"))
+		return CS_MB_JOHAB;
+	return CS_MB_NONE;
+}
+
+static int
+in(unsigned c, unsigned lo, unsigned hi)
+{
+	return c >= lo && c <= hi;
+}
+
+int
+cs_mb_len(enum cs_mb kind, const unsigned char *s)
+{
+	unsigned c = s[0], t = s[1];
+
+	switch (kind) {
+	case CS_MB_BIG5:
+	case CS_MB_BIG5HKSCS:
+		if (c == 0x80)
+			return 1;
+		if (kind == CS_MB_BIG5 ? !in(c, 0xa1, 0xf9) :
+		    !in(c, 0x87, 0xfe))
+			return 0;
+		return in(t, 0x40, 0x7e) || in(t, 0xa1, 0xfe) ? 2 : 0;
+	case CS_MB_GBK:
+		if (c == 0x80)
+			return 1;
+		if (!in(c, 0x81, 0xfe))
+			return 0;
+		return in(t, 0x40, 0x7e) || in(t, 0x80, 0xfe) ? 2 : 0;
+	case CS_MB_GB18030:
+		if (!in(c, 0x81, 0xfe))
+			return 0;
+		if (in(t, 0x40, 0x7e) || in(t, 0x80, 0xfe))
+			return 2;
+		return in(t, 0x30, 0x39) && in(s[2], 0x81, 0xfe) &&
+		    in(s[3], 0x30, 0x39) ? 4 : 0;
+	case CS_MB_SJIS:
+		if (in(c, 0xa1, 0xdf))
+			return 1;
+		if (!in(c, 0x81, 0x9f) && !in(c, 0xe0, 0xfc))
+			return 0;
+		return in(t, 0x40, 0x7e) || in(t, 0x80, 0xfc) ? 2 : 0;
+	case CS_MB_JOHAB:
+		if (in(c, 0x84, 0xd3))
+			return in(t, 0x41, 0x7e) || in(t, 0x81, 0xfe) ? 2 : 0;
+		if (in(c, 0xd9, 0xde) || in(c, 0xe0, 0xf9))
+			return in(t, 0x31, 0x7e) || in(t, 0x91, 0xfe) ? 2 : 0;
+		return 0;
+	default:
+		return 1;
+	}
+}
+
 static void
 put_utf8(struct buf *out, unsigned c)
 {

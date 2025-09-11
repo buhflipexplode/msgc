@@ -6,11 +6,12 @@
 #include <string.h>
 
 #include "fmtcheck.h"
+#include "sysdep.h"
 
 /* Argument type codes: class in the high byte, length in the low byte. */
 enum {
 	C_INT = 1, C_UINT, C_DOUBLE, C_CHAR, C_STR, C_PTR, C_COUNT, C_WCHAR,
-	C_WSTR
+	C_WSTR, C_MACRO
 };
 enum { L_NONE, L_HH, L_H, L_L, L_LL, L_J, L_Z, L_T, L_BIGL };
 
@@ -26,6 +27,13 @@ fail(struct cfmt *o, const char *msg)
 void
 cfmt_parse(const char *s, struct cfmt *o)
 {
+	cfmt_parse_refs(s, o, NULL, NULL);
+}
+
+void
+cfmt_parse_refs(const char *s, struct cfmt *o, cfmt_ref_cb cb, void *ctx)
+{
+	const char *base = s;
 	int numbered = 0, unnumbered = 0, seq = 0, maxarg = 0, i;
 	unsigned short types[CFMT_MAXARGS] = {0};
 	int used[CFMT_MAXARGS];
@@ -60,8 +68,12 @@ cfmt_parse(const char *s, struct cfmt *o)
 			}
 		}
 		while (*s == '-' || *s == '+' || *s == ' ' || *s == '#' ||
-		    *s == '0' || *s == '\'' || *s == 'I')
+		    *s == '0' || *s == '\'' || *s == 'I') {
+			if (*s == 'I' && cb != NULL)
+				cb(ctx, SD_FLAG_I, (size_t)(s - base),
+				    (size_t)(s - base) + 1);
 			s++;
+		}
 		/* width and precision: digits or '*' / '*N$' */
 		for (i = 0; i < 2; i++) {
 			if (i == 1) {
@@ -112,6 +124,25 @@ cfmt_parse(const char *s, struct cfmt *o)
 					s++;
 			}
 		}
+		if (*s == '<') {
+			/* <PRIxNN>: stands for the length modifier and the
+			 * conversion of an integer type */
+			const char *e = strchr(s, '>');
+			int id = e != NULL ? sd_macro_find(s + 1,
+			    (size_t)(e - s - 1)) : -1;
+
+			if (id < 0) {
+				fail(o, "'<' is not a valid conversion "
+				    "specifier");
+				return;
+			}
+			if (cb != NULL)
+				cb(ctx, id, (size_t)(s - base),
+				    (size_t)(e - base) + 1);
+			s = e;
+			t = TYPE(C_MACRO, id);
+			goto typed;
+		}
 		/* length modifiers */
 		switch (*s) {
 		case 'h':
@@ -160,7 +191,8 @@ cfmt_parse(const char *s, struct cfmt *o)
 		case 'p': cls = C_PTR; len = L_NONE; break;
 		case 'n': cls = C_COUNT; break;
 		case 'm':
-			continue;     /* strerror(errno): no argument */
+		case '%':
+			continue;     /* no argument */
 		default: {
 			char m[96];
 
@@ -171,6 +203,7 @@ cfmt_parse(const char *s, struct cfmt *o)
 		}
 		}
 		t = TYPE(cls, len);
+typed:
 		if (argno != 0) {
 			numbered = 1;
 			if (argno > maxarg)

@@ -2,6 +2,8 @@
 #ifndef MSGC_FMTCHECK_H
 #define MSGC_FMTCHECK_H
 
+#include <stddef.h>
+
 #define CFMT_MAXARGS 64
 
 /* Argument list of a C format string. */
@@ -13,6 +15,16 @@ struct cfmt {
 };
 
 void cfmt_parse(const char *s, struct cfmt *out);
+
+/*
+ * Like cfmt_parse, and calls CB for every system-dependent reference met
+ * on the way: a <PRIxNN> macro (ID is its number from sysdep.h) or the
+ * "I" flag (ID is SD_FLAG_I), with the byte range START..END it covers.
+ * The calls are made even if the string turns out to be invalid.
+ */
+typedef void (*cfmt_ref_cb)(void *ctx, int id, size_t start, size_t end);
+void cfmt_parse_refs(const char *s, struct cfmt *out, cfmt_ref_cb cb,
+    void *ctx);
 
 /*
  * Compares the argument lists of MSGID and MSGSTR.  When FEWER_OK is set

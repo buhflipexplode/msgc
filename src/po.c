@@ -5,6 +5,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "charset.h"
 #include "po.h"
 #include "util.h"
 
@@ -26,6 +27,8 @@ struct parser {
 	int empty_field;      /* keyword seen, its string not yet */
 	int skipping;         /* stray text outside an entry: muted */
 	struct buf *cur;      /* where continuation strings go */
+	enum cs_mb *mb;       /* charset class of the file, shared */
+	int main_parser;      /* sets *mb when the header entry is complete */
 };
 
 static void
@@ -125,6 +128,12 @@ flush(struct parser *p)
 	m->line = p->line_str;
 	m->id_line = p->line_id;
 	m->file = p->fname;
+	if (p->main_parser && m->ctxt == NULL && m->msgid[0] == '\0') {
+		char *cs = cs_header_charset(m->str[0]);
+
+		*p->mb = cs_mb_kind(cs);
+		free(cs);
+	}
 	reset_entry(p);
 }
 
@@ -152,6 +161,20 @@ parse_string(struct parser *p, const char *s, const char *lstart, int line,
 		q++;
 		if (c == '"')
 			break;
+		if (c >= 0x80 && *p->mb != CS_MB_NONE) {
+			/* the second byte of a character may look like a
+			 * quote or a backslash */
+			int n = cs_mb_len(*p->mb, q - 1);
+
+			if (n == 0) {
+				err(p, line, (int)((const char *)q - lstart),
+				    "invalid multibyte sequence");
+				goto fail;
+			}
+			buf_addn(out, (const char *)q - 1, (size_t)n);
+			q += n - 1;
+			continue;
+		}
 		if (c != '\\') {
 			buf_addc(out, c);
 			continue;
@@ -414,9 +437,12 @@ parse_line(struct parser *p, const char *ls, const char *q, int line)
 }
 
 static void
-init_parser(struct parser *p, const char *fname, struct po_list *out)
+init_parser(struct parser *p, const char *fname, struct po_list *out,
+    enum cs_mb *mb, int main_parser)
 {
 	memset(p, 0, sizeof *p);
+	p->mb = mb;
+	p->main_parser = main_parser;
 	p->fname = fname;
 	p->out = out;
 	buf_init(&p->ctxt);
@@ -446,9 +472,10 @@ po_parse(const char *fname, const char *text, size_t len, struct po_list *out)
 	struct po_list dropped = { NULL, 0, 0 };
 	const char *s = text, *end = text + len;
 	int line = 0, errors;
+	enum cs_mb mb = CS_MB_NONE;
 
-	init_parser(&p, fname, out);
-	init_parser(&ob, fname, &dropped);
+	init_parser(&p, fname, out, &mb, 1);
+	init_parser(&ob, fname, &dropped, &mb, 0);
 
 	while (s < end) {
 		const char *ls, *q;
@@ -472,6 +499,8 @@ po_parse(const char *fname, const char *text, size_t len, struct po_list *out)
 			/* blank line */
 		} else if (*q == '#') {
 			if (q[1] == '~') {
+				if (p.st == ST_STR && !p.empty_field)
+					flush(&p);
 				if (q[2] != '|') {
 					const char *r = q + 2;
 

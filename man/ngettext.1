@@ -1,0 +1,85 @@
+.\" SPDX-License-Identifier: 0BSD
+.Dd $Mdocdate$
+.Dt NGETTEXT 1
+.Os
+.Sh NAME
+.Nm ngettext
+.Nd print the translation of a message that has a plural form
+.Sh SYNOPSIS
+.Nm
+.Op Fl eEhV
+.Op Fl c Ar context
+.Op Fl d Ar domain
+.Op Ar domain
+.Ar msgid
+.Ar msgid-plural
+.Ar count
+.Sh DESCRIPTION
+.Nm
+looks up the message in a message catalog and prints the form of the
+translation that the language of the catalog uses for
+.Ar count .
+If there is no translation, it prints
+.Ar msgid
+when
+.Ar count
+is 1 and
+.Ar msgid-plural
+otherwise.
+The lookup is done by the
+.Xr ngettext 3
+functions of the C library, so the catalogs searched and the language
+chosen are those the library selects from the locale and from the
+.Ev LANGUAGE
+variable.
+.Pp
+The text domain is the
+.Ar domain
+operand if there are four operands, else the argument of
+.Fl d ,
+else the value of the
+.Ev TEXTDOMAIN
+variable, else the default domain of the library.
+If
+.Ev TEXTDOMAINDIR
+is set, the catalog of the domain is looked up below that directory.
+.Pp
+.Ar count
+must be a decimal number that fits an unsigned long integer.
+Anything else, including a sign, a space or a number that is too large, is
+taken as 99.
+Nothing is added to the output.
+Options end at the first operand.
+.Bl -tag -width Ds
+.It Fl c Ar context , Fl -context Ns = Ns Ar context
+Look up the message that has this context.
+.It Fl d Ar domain , Fl -domain Ns = Ns Ar domain
+Use this text domain.
+.It Fl e
+Expand escape sequences in both message ids, as
+.Xr gettext 1
+does.
+.It Fl E
+Accepted and ignored.
+.It Fl h , Fl -help
+Print a usage message and exit.
+.It Fl V , Fl -version
+Print the version and exit.
+.El
+.Sh ENVIRONMENT
+.Bl -tag -width TEXTDOMAINDIR
+.It Ev TEXTDOMAIN
+Default text domain.
+.It Ev TEXTDOMAINDIR
+Directory with the catalogs of the domain in use.
+.It Ev LANGUAGE , LC_ALL , LC_MESSAGES , LANG
+Select the language, as for any program that uses the C library's message
+functions.
+.El
+.Sh EXIT STATUS
+.Ex -std
+It is 1 if there are too few or too many operands or an option is invalid.
+.Sh SEE ALSO
+.Xr gettext 1 ,
+.Xr msgfmt 1 ,
+.Xr ngettext 3

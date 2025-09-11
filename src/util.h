@@ -45,6 +45,9 @@ struct opt_def {
 	int arg;            /* 0 none, 1 required, 2 optional (long: =ARG) */
 	int id;             /* value passed to the callback */
 };
+/* When non-zero, the first operand ends the options (set before opt_parse). */
+extern int opt_stop_at_operand;
+
 /*
  * Parses argv (options may follow operands).  For every option calls
  * cb(id, arg, ctx).  Returns the operands as a malloc'ed array of

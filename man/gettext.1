@@ -1,0 +1,103 @@
+.\" SPDX-License-Identifier: 0BSD
+.Dd $Mdocdate$
+.Dt GETTEXT 1
+.Os
+.Sh NAME
+.Nm gettext
+.Nd print the translation of a message
+.Sh SYNOPSIS
+.Nm
+.Op Fl eEh
+.Op Fl c Ar context
+.Op Fl d Ar domain
+.Op Fl V
+.Op Op Ar domain
+.Ar msgid
+.Nm
+.Fl s
+.Op Fl enEhV
+.Op Fl c Ar context
+.Op Fl d Ar domain
+.Op Ar msgid ...
+.Sh DESCRIPTION
+.Nm
+looks up
+.Ar msgid
+in a message catalog and prints the translation.
+If there is none, the message id is printed unchanged.
+The lookup is done by the
+.Xr gettext 3
+functions of the C library, so the catalogs searched and the language
+chosen are those the library selects from the locale and from the
+.Ev LANGUAGE
+variable.
+.Pp
+The text domain is the
+.Ar domain
+operand if there are two operands, else the argument of
+.Fl d ,
+else the value of the
+.Ev TEXTDOMAIN
+variable.
+If none of them is set, the default domain of the library is used.
+If
+.Ev TEXTDOMAINDIR
+is set, the catalog of the domain is looked up below that directory
+.Pq Pa DIR/LANG/LC_MESSAGES/DOMAIN.mo .
+.Pp
+Nothing is added to the output unless
+.Fl s
+is given.
+Options end at the first operand.
+.Bl -tag -width Ds
+.It Fl c Ar context , Fl -context Ns = Ns Ar context
+Look up the message that has this context.
+If it has no translation for the context, the message id is printed.
+.It Fl d Ar domain , Fl -domain Ns = Ns Ar domain
+Use this text domain for a single operand.
+.It Fl e
+Expand the escape sequences
+.Ql \ea \eb \ef \en \er \et \ev \e\e
+and octal escapes
+.Ql \eooo
+of up to three digits in the message ids before the lookup.
+Other backslashes are kept, and a NUL ends the text.
+.It Fl E
+Accepted and ignored.
+.It Fl h , Fl -help
+Print a usage message and exit.
+.It Fl n
+With
+.Fl s ,
+leave out the newline at the end.
+.It Fl s
+Treat every operand as a message id, look each up, and print the
+translations separated by one space, followed by a newline.
+There is no
+.Ar domain
+operand with this option.
+.It Fl V , Fl -version
+Print the version and exit.
+.El
+.Sh ENVIRONMENT
+.Bl -tag -width TEXTDOMAINDIR
+.It Ev TEXTDOMAIN
+Default text domain.
+.It Ev TEXTDOMAINDIR
+Directory with the catalogs of the domain in use.
+.It Ev LANGUAGE , LC_ALL , LC_MESSAGES , LANG
+Select the language, as for any program that uses the C library's message
+functions.
+The library ignores
+.Ev LANGUAGE
+in the
+.Dq C
+locale.
+.El
+.Sh EXIT STATUS
+.Ex -std
+It is 1 if there are no operands (or too many) or an option is invalid.
+.Sh SEE ALSO
+.Xr msgfmt 1 ,
+.Xr ngettext 1 ,
+.Xr gettext 3

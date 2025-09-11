@@ -26,20 +26,23 @@ DATADIR = $(PREFIX)/share
 INCLUDEDIR = $(DATADIR)/msgc
 DESTDIR =
 
-PROGS = msgfmt msgmerge xgettext msginit msgcat msgunfmt
+PROGS = msgfmt msgmerge xgettext msginit msgcat msgunfmt gettext ngettext
 
 HDRS = src/posix.h src/util.h src/version.h src/po.h src/mo.h \
-	src/charset.h src/fmtcheck.h src/plural.h src/standin.h
+	src/charset.h src/fmtcheck.h src/plural.h src/standin.h src/sysdep.h \
+	src/gtcommon.h
 
-COMMON_OBJ = src/util.o src/po.o
+COMMON_OBJ = src/util.o src/po.o src/charset.o
 
-MSGFMT_OBJ = src/msgfmt.o src/mo.o src/charset.o src/fmtcheck.o \
+MSGFMT_OBJ = src/msgfmt.o src/mo.o src/fmtcheck.o src/sysdep.o \
 	src/plural.o $(COMMON_OBJ)
 MSGMERGE_OBJ = src/msgmerge.o src/standin.o $(COMMON_OBJ)
 XGETTEXT_OBJ = src/xgettext.o src/standin.o $(COMMON_OBJ)
 MSGINIT_OBJ = src/msginit.o src/standin.o $(COMMON_OBJ)
 MSGCAT_OBJ = src/msgcat.o src/standin.o $(COMMON_OBJ)
 MSGUNFMT_OBJ = src/msgunfmt.o src/mo.o src/standin.o $(COMMON_OBJ)
+GETTEXT_OBJ = src/gettext.o src/gtcommon.o $(COMMON_OBJ)
+NGETTEXT_OBJ = src/ngettext.o src/gtcommon.o $(COMMON_OBJ)
 
 .SUFFIXES: .c .o
 
@@ -49,7 +52,7 @@ all: $(PROGS)
 	$(CC) $(STD) $(WARN) $(CFLAGS) $(CPPFLAGS) -c -o $@ $<
 
 $(MSGFMT_OBJ) $(MSGMERGE_OBJ) $(XGETTEXT_OBJ) $(MSGINIT_OBJ) \
-	$(MSGCAT_OBJ) $(MSGUNFMT_OBJ): $(HDRS)
+	$(MSGCAT_OBJ) $(MSGUNFMT_OBJ) $(GETTEXT_OBJ) $(NGETTEXT_OBJ): $(HDRS)
 
 msgfmt: $(MSGFMT_OBJ)
 	$(CC) $(LDFLAGS) -o $@ $(MSGFMT_OBJ)
@@ -68,6 +71,12 @@ msgcat: $(MSGCAT_OBJ)
 
 msgunfmt: $(MSGUNFMT_OBJ)
 	$(CC) $(LDFLAGS) -o $@ $(MSGUNFMT_OBJ)
+
+gettext: $(GETTEXT_OBJ)
+	$(CC) $(LDFLAGS) -o $@ $(GETTEXT_OBJ)
+
+ngettext: $(NGETTEXT_OBJ)
+	$(CC) $(LDFLAGS) -o $@ $(NGETTEXT_OBJ)
 
 check: all
 	MSGC_BUILD=`pwd` MSGC_CC='$(CC)' sh tests/run.sh

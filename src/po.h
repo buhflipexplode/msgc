@@ -15,6 +15,7 @@ struct po_msg {
 	int c_format;        /* 1: c-format, -1: no-c-format, 0: absent */
 	int line;            /* line of the first msgstr */
 	int id_line;         /* line of msgid */
+	int sysdep;          /* set by msgfmt: written as a sysdep string */
 	const char *file;    /* name used in diagnostics (not owned) */
 };
 

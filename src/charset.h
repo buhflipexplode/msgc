@@ -25,6 +25,27 @@ int cs_is_utf8(const char *name);
  */
 int cs_to_utf8(const char *from, const char *s, struct buf *out);
 
+/*
+ * Multibyte charsets whose second byte may be 0x5C (the ASCII backslash),
+ * 0x22 or another ASCII character, so that a PO string cannot be scanned
+ * byte by byte.  CS_MB_NONE stands for every other charset.
+ */
+enum cs_mb {
+	CS_MB_NONE = 0, CS_MB_BIG5, CS_MB_BIG5HKSCS, CS_MB_GBK,
+	CS_MB_GB18030, CS_MB_SJIS, CS_MB_JOHAB
+};
+
+/* The class of the charset called NAME (NULL: none). */
+enum cs_mb cs_mb_kind(const char *name);
+
+/*
+ * Length in bytes of the character that starts at S in a charset of class
+ * KIND, where S[0] >= 0x80 and S is NUL-terminated; 0 if the bytes cannot
+ * start a character.  Only the byte structure is checked, not whether the
+ * code point is assigned.
+ */
+int cs_mb_len(enum cs_mb kind, const unsigned char *s);
+
 /* 1 if S contains a byte >= 0x80. */
 int cs_has_non_ascii(const char *s);
 

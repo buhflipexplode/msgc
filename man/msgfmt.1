@@ -16,6 +16,7 @@
 .Op Fl -endianness Ns = Ns Ar order
 .Op Fl -no-convert
 .Op Fl -no-hash
+.Op Fl -no-redundancy
 .Op Fl -statistics
 .Ar input-file ...
 .Sh DESCRIPTION
@@ -113,6 +114,11 @@ Keep the input charset.
 .It Fl -no-hash
 Leave the hash table out of the catalog.
 Readers then search the sorted table.
+A catalog with system-dependent strings (see below) always has one.
+.It Fl -no-redundancy
+Do not store the pre-expanded forms of messages that use
+.Ic <PRIxNN>
+macros; readers have to resolve the system-dependent strings.
 .It Fl o Ar file , Fl -output-file Ns = Ns Ar file
 Write the catalog to
 .Ar file ;
@@ -145,7 +151,6 @@ These options are accepted and have no effect:
 .Fl -check-compatibility ,
 .Fl -check-domain ,
 .Fl -check-accelerators ,
-.Fl -no-redundancy ,
 .Fl -strict ,
 and the parameters
 .Fl d ,
@@ -178,7 +183,7 @@ says so and exits with status 1.
 .Sh CATALOG FORMAT
 The file starts with seven 32-bit words: the magic number
 .Li 0x950412de ,
-the revision (0), the number of strings
+the revision (0, or 1 with system-dependent strings), the number of strings
 .Va N ,
 the offsets of the table of original strings and of the table of
 translations, the size of the hash table and its offset.
@@ -195,6 +200,67 @@ The hash table has the smallest prime number greater than or equal to
 entries and is laid out for readers that use the classic PJW hash
 and double hashing.
 The strings follow, all originals first, then all translations.
+.Sh SYSTEM-DEPENDENT STRINGS
+In a message marked
+.Sq c-format ,
+the macro names of
+.In inttypes.h
+such as
+.Ql %<PRId64> ,
+.Ql %5<PRIuMAX>
+or
+.Ql %<PRIxPTR>
+stand for the length modifier and conversion of integer types whose size
+differs between platforms.
+Their names are written inside a conversion specification, in place of the
+length modifier and the conversion character, for the conversions
+.Ic d i o u x X
+with the widths 8, 16, 32, 64, LEAST8 to LEAST64, FAST8 to FAST64, MAX and
+PTR.
+For each message whose original or translation contains such a macro,
+.Nm
+writes the revision 1 catalog format: the header grows by five words (the
+number of system-dependent segments and the offset of their table, the
+number of system-dependent strings and the offsets of the two tables
+that point to them), and a table follows the hash table.
+A segment is the name of a macro, for example
+.Ql PRId64 .
+A system-dependent string is its static text with the list of
+(length, segment) pairs that say where the value of a segment is inserted.
+A reader that understands the table resolves the macros itself.
+.Pp
+Unless
+.Fl -no-redundancy
+is given, the ordinary tables also get the messages in their expanded
+form for two platforms: one with 32-bit
+.Vt long
+and pointers (the 64-bit types become
+.Ql ll
+conversions, pointers plain) and one with 64-bit
+.Vt long
+and pointers.
+This is what readers without support for the table, such as musl, find.
+An entry written out in full always wins over an expanded form, and the
+first expanded form of a message id wins over later ones.
+Macros are only recognised in a valid format string of a
+.Sq c-format
+message id (not in the plural id), and in valid translations.
+A flag
+.Ql I
+in a translation becomes a segment of its own and sets the minor revision
+to 1 in the high half of the revision field; such a message has no
+expanded form.
+.Pp
+The header entry of the catalog does not keep its first line that starts
+with the exact text
+.Ql POT-Creation-Date\&:
+at the beginning of a line.
+.Pp
+With the charsets BIG5, CP950, BIG5-HKSCS, GBK, GB18030, SHIFT_JIS, CP932
+and JOHAB, whose second bytes can look like a backslash or a quote,
+strings of the PO file are read character by character, using the charset
+of the header.
+A byte sequence that is not a character is an error.
 .Sh EXIT STATUS
 .Ex -std
 A failed check still lets
@@ -209,8 +275,10 @@ Check the format strings and the header of every catalog of a package:
 .Pp
 .Dl msgfmt -c -o /dev/null de.po
 .Sh SEE ALSO
-.Xr msgunfmt 1 ,
+.Xr gettext 1 ,
 .Xr msgmerge 1 ,
+.Xr msgunfmt 1 ,
+.Xr ngettext 1 ,
 .Xr xgettext 1 ,
 .Xr gettext 3
 .Sh STANDARDS

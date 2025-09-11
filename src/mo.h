@@ -23,9 +23,43 @@ struct mo_opts {
 	unsigned align;      /* string alignment, >= 1 */
 };
 
-/* Items must already be sorted by key.  Returns 0, or -1 on a write error. */
+/*
+ * System-dependent strings (catalog format revision 1).  A string is
+ * stored as static text plus a list of parts: part I says that the next
+ * SIZE bytes of the text are followed by the value of segment REF, and a
+ * part whose REF is MO_SD_END closes the string (its SIZE includes the
+ * terminating NUL of the text).
+ */
+#define MO_SD_END 0xffffffffUL
+
+struct mo_sdpart {
+	size_t size;
+	unsigned long ref;
+};
+
+struct mo_sdstr {
+	const char *text;          /* static text, NUL terminated */
+	size_t textlen;            /* without the final NUL */
+	const struct mo_sdpart *part;
+	size_t npart;
+};
+
+struct mo_sysdep {
+	const char *const *seg;    /* segment names */
+	size_t nseg;
+	const struct mo_sdstr *orig;   /* original and translation pairs */
+	const struct mo_sdstr *trans;
+	size_t n;
+	unsigned long revision;    /* value of the revision field */
+};
+
+/*
+ * Items must already be sorted by key.  SD, when not NULL and not empty,
+ * adds the system-dependent section (and forces the hash table).
+ * Returns 0, or -1 on a write error.
+ */
 int mo_write(FILE *f, const struct mo_item *items, size_t n,
-    const struct mo_opts *o);
+    const struct mo_opts *o, const struct mo_sysdep *sd);
 
 /* Size of the hash table for N strings (smallest prime >= 4N/3, >= 3). */
 unsigned mo_hash_size(size_t n);

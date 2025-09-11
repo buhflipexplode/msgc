@@ -13,6 +13,7 @@
 #include "mo.h"
 #include "plural.h"
 #include "po.h"
+#include "sysdep.h"
 #include "util.h"
 #include "version.h"
 
@@ -76,7 +77,7 @@ struct options {
 	int check_format, check_header;
 	int use_fuzzy, stats, verbose;
 	int big_endian;
-	int no_hash, no_convert;
+	int no_hash, no_convert, no_redundancy;
 	unsigned align;
 	const char *mode;           /* unsupported mode named on the line */
 	const char **dirs;
@@ -114,6 +115,7 @@ opt_cb(int id, const char *arg, void *ctx)
 	case O_VERBOSE: o->verbose = 1; break;
 	case O_NOHASH: o->no_hash = 1; break;
 	case O_NOCONVERT: o->no_convert = 1; break;
+	case O_NOREDUNDANCY: o->no_redundancy = 1; break;
 	case O_ENDIAN:
 		if (strcmp(arg, "big") == 0)
 			o->big_endian = 1;
@@ -146,12 +148,14 @@ opt_cb(int id, const char *arg, void *ctx)
 "      --endianness=ORDER   write numbers as 'big' or 'little' endian\n"
 "      --no-hash            leave the hash table out of the output\n"
 "      --no-convert         keep the input charset instead of UTF-8\n"
+"      --no-redundancy      leave out the pre-expanded forms of strings with\n"
+"                           <PRIxNN> macros\n"
 "      --strict             accepted, no effect\n"
 "  -h, --help               display this help and exit\n"
 "  -V, --version            output version information and exit\n"
 "\n"
 "Accepted and ignored: -C, --check-compatibility, --check-domain,\n"
-"--check-accelerators, --no-redundancy.\n"
+"--check-accelerators.\n"
 "Not supported: --java, --java2, --csharp, --csharp-resources, --tcl,\n"
 "--qt, --desktop, --xml, -P, --stringtable-input, --properties-output,\n"
 "--stringtable-output.\n");
@@ -555,6 +559,32 @@ check_format_msg(const struct po_msg *m, const struct plural_info *pi)
 	}
 }
 
+/*
+ * Writes the header text H to B without its first "POT-Creation-Date:"
+ * line.  The line must start at a line boundary and the name must be
+ * spelled exactly; the whole line up to and including its newline goes.
+ */
+static void
+add_header_text(struct buf *b, const char *h)
+{
+	static const char field[] = "POT-Creation-Date:";
+	const char *p = h;
+
+	while (*p != '\0') {
+		const char *nl = strchr(p, '\n');
+
+		if (strncmp(p, field, sizeof field - 1) == 0) {
+			buf_addn(b, h, (size_t)(p - h));
+			buf_adds(b, nl != NULL ? nl + 1 : "");
+			return;
+		}
+		if (nl == NULL)
+			break;
+		p = nl + 1;
+	}
+	buf_adds(b, h);
+}
+
 /* ---- merging ---- */
 
 struct entry {
@@ -626,6 +656,62 @@ free_entries(struct entry *ents, size_t n)
 	free(ents);
 }
 
+struct mitem {
+	struct mo_item it;
+	int expanded;               /* 1: pre-expanded form, loses ties */
+	size_t seq;
+};
+
+static int
+mitem_cmp(const void *a, const void *b)
+{
+	const struct mitem *x = a, *y = b;
+	int c = strcmp(x->it.key, y->it.key);
+
+	if (c != 0)
+		return c;
+	if (x->expanded != y->expanded)
+		return x->expanded - y->expanded;
+	return x->seq < y->seq ? -1 : x->seq > y->seq;
+}
+
+/*
+ * Adds the pre-expanded forms of the system-dependent messages to the
+ * sorted ITEMS (N of them).  A form never replaces a message written
+ * out in full, and the first form of a key wins.  The array has room for
+ * all of them; the new count is returned.
+ */
+static size_t
+merge_expansions(struct mo_item *items, size_t n, struct sd_state *sd)
+{
+	size_t ne, i, k, out = 0;
+	const struct sd_expansion *ex = sd_expansions(sd, &ne);
+	struct mitem *v = xcalloc(n + ne ? n + ne : 1, sizeof *v);
+
+	for (i = 0; i < n; i++) {
+		v[i].it = items[i];
+		v[i].seq = i;
+	}
+	for (k = 0; k < ne; k++) {
+		v[n + k].it.key = ex[k].key;
+		v[n + k].it.keylen = ex[k].keylen;
+		v[n + k].it.val = xstrndup(ex[k].val, ex[k].vallen);
+		v[n + k].it.vallen = ex[k].vallen;
+		v[n + k].expanded = 1;
+		v[n + k].seq = n + k;
+	}
+	qsort(v, n + ne, sizeof *v, mitem_cmp);
+	for (i = 0; i < n + ne; i++) {
+		if (out > 0 && strcmp(v[i].it.key, items[out - 1].key) == 0) {
+			free((void *)v[i].it.val);
+			continue;
+		}
+		items[out++] = v[i].it;
+	}
+	free(v);
+	return out;
+}
+
 static void
 print_stats(unsigned tr, unsigned fz, unsigned un)
 {
@@ -658,7 +744,9 @@ main(int argc, char **argv)
 	size_t i, total = 0, nent = 0;
 	struct entry *ents = NULL;
 	struct mo_item *items = NULL;
-	size_t nitems = 0;
+	size_t nitems = 0, nexp = 0;
+	struct sd_state *sd = NULL;
+	struct mo_sysdep sdt = { NULL, 0, NULL, NULL, 0, 0 };
 	unsigned tr = 0, fz = 0, un = 0;
 	int header_fatal = 0, hard = 0;
 	struct plural_info *pinfo;
@@ -786,7 +874,21 @@ main(int argc, char **argv)
 		    files[fi], &lists[fi]);
 	ents = build_entries(lists, nfiles, total, &nent);
 
-	items = xcalloc(total ? total : 1, sizeof *items);
+	/* system-dependent strings, in the order of the input */
+	sd = sd_new();
+	for (fi = 0; fi < nfiles; fi++)
+		for (i = 0; i < lists[fi].n; i++) {
+			struct po_msg *m = &lists[fi].v[i];
+
+			if (m->ctxt == NULL && m->msgid[0] == '\0')
+				continue;
+			if (m->c_format > 0 && m->str[0][0] != '\0' &&
+			    (!m->fuzzy || o.use_fuzzy))
+				sd_message(sd, m, !o.no_redundancy);
+		}
+	sd_expansions(sd, &nexp);
+
+	items = xcalloc(total + nexp ? total + nexp : 1, sizeof *items);
 	/* ents is sorted by key already */
 	for (i = 0; i < nent; i++) {
 		const struct po_msg *m = ents[i].m;
@@ -807,11 +909,17 @@ main(int argc, char **argv)
 			continue;
 		if (m->fuzzy && !is_hdr && !o.use_fuzzy)
 			continue;
+		if (m->sysdep)
+			continue;
 		buf_init(&v);
-		for (j = 0; j < m->nstr; j++) {
-			if (j > 0)
-				buf_addc(&v, 0);
-			buf_adds(&v, m->str[j]);
+		if (is_hdr) {
+			add_header_text(&v, m->str[0]);
+		} else {
+			for (j = 0; j < m->nstr; j++) {
+				if (j > 0)
+					buf_addc(&v, 0);
+				buf_adds(&v, m->str[j]);
+			}
 		}
 		items[nitems].key = ents[i].key;
 		items[nitems].keylen = ents[i].keylen;
@@ -819,6 +927,8 @@ main(int argc, char **argv)
 		items[nitems].vallen = v.len;
 		nitems++;
 	}
+	if (nexp > 0)
+		nitems = merge_expansions(items, nitems, sd);
 	/* check failures are reported but the catalog is still written */
 	if (error_count > 0) {
 		fatal_summary();
@@ -827,7 +937,8 @@ main(int argc, char **argv)
 	if (o.stats || o.verbose)
 		print_stats(tr, fz, un);
 
-	if (nitems > 0) {
+	sd_table(sd, &sdt);
+	if (nitems > 0 || sdt.n > 0) {
 		outname = o.output != NULL ? o.output : "messages.mo";
 		if (strcmp(outname, "-") == 0) {
 			out = stdout;
@@ -844,7 +955,7 @@ main(int argc, char **argv)
 		mo.big_endian = o.big_endian;
 		mo.no_hash = o.no_hash;
 		mo.align = o.align;
-		if (mo_write(out, items, nitems, &mo) != 0 ||
+		if (mo_write(out, items, nitems, &mo, &sdt) != 0 ||
 		    fflush(out) != 0) {
 			fprintf(stderr, "%s: error writing '%s': %s\n",
 			    prog_name, outname, strerror(errno));
@@ -865,6 +976,7 @@ cleanup:
 	for (i = 0; i < nitems; i++)
 		free((void *)items[i].val);
 	free(items);
+	sd_free(sd);
 	free_entries(ents, nent);
 	for (fi = 0; fi < nfiles; fi++) {
 		po_list_free(&lists[fi]);

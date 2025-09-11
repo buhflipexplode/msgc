@@ -284,6 +284,8 @@ find_long(const struct opt_def *defs, const char *name, size_t nlen,
 	return hit;
 }
 
+int opt_stop_at_operand;
+
 char **
 opt_parse(int argc, char **argv, const struct opt_def *defs,
     void (*cb)(int id, const char *arg, void *ctx), void *ctx, int *nops)
@@ -297,6 +299,8 @@ opt_parse(int argc, char **argv, const struct opt_def *defs,
 
 		if (only_ops || a[0] != '-' || a[1] == '\0') {
 			ops[n++] = a;
+			if (opt_stop_at_operand)
+				only_ops = 1;
 			continue;
 		}
 		if (a[1] == '-') {
