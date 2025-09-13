@@ -15,7 +15,7 @@
 /* ---- the macro table ---- */
 
 static const char convs[] = "diouxX";
-#define NWIDTH 14
+#define NWIDTH SD_NWIDTH
 static const char *const widths[NWIDTH] = {
 	"8", "16", "32", "64", "LEAST8", "LEAST16", "LEAST32", "LEAST64",
 	"FAST8", "FAST16", "FAST32", "FAST64", "MAX", "PTR"

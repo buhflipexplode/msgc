@@ -16,6 +16,10 @@
 #define SD_MACROS 84          /* number of known macro names */
 #define SD_FLAG_I 0xffff      /* reference kind of the "I" flag */
 #define SD_PLATFORMS 2
+/* A macro id is conversion * SD_NWIDTH + width; the conversions are
+ * d i o u x X, the widths 8 16 32 64 LEAST8..LEAST64 FAST8..FAST64 MAX PTR. */
+#define SD_NWIDTH 14
+#define SD_WIDTH_MAX 12
 
 /* Macro id for the NAME[0..N) without the angle brackets, or -1. */
 int sd_macro_find(const char *name, size_t n);

@@ -11,11 +11,27 @@
 /* Argument type codes: class in the high byte, length in the low byte. */
 enum {
 	C_INT = 1, C_UINT, C_DOUBLE, C_CHAR, C_STR, C_PTR, C_COUNT, C_WCHAR,
-	C_WSTR, C_MACRO
+	C_WSTR, C_MACRO_S, C_MACRO_U, C_OBJECT
 };
-enum { L_NONE, L_HH, L_H, L_L, L_LL, L_J, L_Z, L_T, L_BIGL };
+enum { L_NONE, L_HH, L_H, L_L, L_LL, L_J, L_Z, L_T };
 
 #define TYPE(c, l) ((unsigned short)(((c) << 8) | (l)))
+
+/*
+ * Argument type of a <PRIxNN> macro.  Only the signedness of the conversion
+ * and the width name matter: d and i, and o, u, x and X, are one type each,
+ * and every width name is a type of its own, except MAX, which is the
+ * type of the "j" length modifier.
+ */
+static unsigned short
+macro_type(int id)
+{
+	int signedness = id / SD_NWIDTH < 2;
+
+	if (id % SD_NWIDTH == SD_WIDTH_MAX)
+		return TYPE(signedness ? C_INT : C_UINT, L_J);
+	return TYPE(signedness ? C_MACRO_S : C_MACRO_U, id % SD_NWIDTH);
+}
 
 static void
 fail(struct cfmt *o, const char *msg)
@@ -24,14 +40,36 @@ fail(struct cfmt *o, const char *msg)
 	snprintf(o->why, sizeof o->why, "%s", msg);
 }
 
+static void parse(const char *s, struct cfmt *o, cfmt_ref_cb cb, void *ctx,
+    int allow_i, int objc);
+
 void
 cfmt_parse(const char *s, struct cfmt *o)
 {
-	cfmt_parse_refs(s, o, NULL, NULL);
+	parse(s, o, NULL, NULL, 1, 0);
+}
+
+void
+cfmt_parse_msgid(const char *s, struct cfmt *o)
+{
+	parse(s, o, NULL, NULL, 0, 0);
+}
+
+void
+cfmt_parse_objc(const char *s, struct cfmt *o, int is_msgid)
+{
+	parse(s, o, NULL, NULL, !is_msgid, 1);
 }
 
 void
 cfmt_parse_refs(const char *s, struct cfmt *o, cfmt_ref_cb cb, void *ctx)
+{
+	parse(s, o, cb, ctx, 1, 0);
+}
+
+static void
+parse(const char *s, struct cfmt *o, cfmt_ref_cb cb, void *ctx, int allow_i,
+    int objc)
 {
 	const char *base = s;
 	int numbered = 0, unnumbered = 0, seq = 0, maxarg = 0, i;
@@ -68,7 +106,7 @@ cfmt_parse_refs(const char *s, struct cfmt *o, cfmt_ref_cb cb, void *ctx)
 			}
 		}
 		while (*s == '-' || *s == '+' || *s == ' ' || *s == '#' ||
-		    *s == '0' || *s == '\'' || *s == 'I') {
+		    *s == '0' || *s == '\'' || (*s == 'I' && allow_i)) {
 			if (*s == 'I' && cb != NULL)
 				cb(ctx, SD_FLAG_I, (size_t)(s - base),
 				    (size_t)(s - base) + 1);
@@ -140,7 +178,7 @@ cfmt_parse_refs(const char *s, struct cfmt *o, cfmt_ref_cb cb, void *ctx)
 				cb(ctx, id, (size_t)(s - base),
 				    (size_t)(e - base) + 1);
 			s = e;
-			t = TYPE(C_MACRO, id);
+			t = macro_type(id);
 			goto typed;
 		}
 		/* length modifiers */
@@ -163,8 +201,7 @@ cfmt_parse_refs(const char *s, struct cfmt *o, cfmt_ref_cb cb, void *ctx)
 				len = L_L;
 			}
 			break;
-		case 'q': s++; len = L_LL; break;
-		case 'L': s++; len = L_BIGL; break;
+		case 'q': case 'L': s++; len = L_LL; break;
 		case 'j': s++; len = L_J; break;
 		case 'z': case 'Z': s++; len = L_Z; break;
 		case 't': s++; len = L_T; break;
@@ -175,17 +212,40 @@ cfmt_parse_refs(const char *s, struct cfmt *o, cfmt_ref_cb cb, void *ctx)
 			fail(o, "the string ends in the middle of a directive");
 			return;
 		case 'd': case 'i': cls = C_INT; break;
-		case 'o': case 'u': case 'x': case 'X': cls = C_UINT; break;
+		case 'o': case 'u': case 'x': case 'X': case 'b': cls = C_UINT;
+			break;
 		case 'e': case 'E': case 'f': case 'F': case 'g': case 'G':
 		case 'a': case 'A':
+			/* a double, or a long double with ll, q or L */
+			if (len != L_NONE && len != L_LL) {
+				fail(o, "the length modifier does not fit the "
+				    "conversion");
+				return;
+			}
 			cls = C_DOUBLE;
-			if (len == L_L)
-				len = L_NONE;
 			break;
-		case 'c': cls = len == L_L ? C_WCHAR : C_CHAR; len = L_NONE;
+		case 'c': case 's':
+			/* only "l" may precede them, for wide characters */
+			if (len != L_NONE && len != L_L) {
+				fail(o, "the length modifier does not fit the "
+				    "conversion");
+				return;
+			}
+			if (*s == 'c')
+				cls = len == L_L ? C_WCHAR : C_CHAR;
+			else
+				cls = len == L_L ? C_WSTR : C_STR;
+			len = L_NONE;
 			break;
 		case 'C': cls = C_WCHAR; len = L_NONE; break;
-		case 's': cls = len == L_L ? C_WSTR : C_STR; len = L_NONE;
+		case '@':
+			if (!objc) {
+				fail(o, "'@' is not a valid conversion "
+				    "specifier");
+				return;
+			}
+			cls = C_OBJECT;
+			len = L_NONE;
 			break;
 		case 'S': cls = C_WSTR; len = L_NONE; break;
 		case 'p': cls = C_PTR; len = L_NONE; break;
@@ -236,25 +296,4 @@ typed:
 		}
 		o->type[i] = types[i];
 	}
-}
-
-int
-cfmt_compare(const struct cfmt *id, const struct cfmt *str, int fewer_ok,
-    char *buf, unsigned buflen)
-{
-	int i, m = id->n < str->n ? id->n : str->n;
-
-	for (i = 0; i < m; i++) {
-		if (id->type[i] != str->type[i]) {
-			snprintf(buf, buflen, "format specifications differ "
-			    "for argument %d", i + 1);
-			return 1;
-		}
-	}
-	if (id->n != str->n && !(fewer_ok && str->n < id->n)) {
-		snprintf(buf, buflen, "the number of format specifications "
-		    "differs");
-		return 1;
-	}
-	return 0;
 }

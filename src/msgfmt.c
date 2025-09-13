@@ -9,7 +9,7 @@
 #include <string.h>
 
 #include "charset.h"
-#include "fmtcheck.h"
+#include "fmtkind.h"
 #include "mo.h"
 #include "plural.h"
 #include "po.h"
@@ -140,7 +140,8 @@ opt_cb(int id, const char *arg, void *ctx)
 "  -D, --directory=DIR      also look for input files in DIR\n"
 "  -f, --use-fuzzy          include fuzzy translations\n"
 "  -c, --check              same as --check-format --check-header\n"
-"      --check-format       check C format strings of c-format messages\n"
+"      --check-format       check the format strings of messages with a\n"
+"                           format flag such as c-format\n"
 "      --check-header       check the header entry and plural forms\n"
 "      --statistics         print translation counts to standard error\n"
 "  -v, --verbose            same counts as --statistics\n"
@@ -227,8 +228,25 @@ convert_str(const char *cs, char **sp, const char *file, int line)
 	exit(1);
 }
 
+/*
+ * A message takes part in the checks and is written to the catalog if its
+ * first translation is not empty and it is not fuzzy (or -f is given).
+ * Other messages are only counted.  The header entry is not subject to the
+ * fuzzy rule.
+ */
 static int
-any_non_ascii(const struct po_list *l)
+msg_kept(const struct options *o, const struct po_msg *m)
+{
+	if (m->str[0][0] == '\0')
+		return 0;
+	if (m->ctxt == NULL && m->msgid[0] == '\0')
+		return 1;
+	return !m->fuzzy || o->use_fuzzy;
+}
+
+/* Is there non-ASCII text in a message that is to be written? */
+static int
+any_non_ascii(const struct options *o, const struct po_list *l)
 {
 	size_t i;
 	int j;
@@ -236,6 +254,8 @@ any_non_ascii(const struct po_list *l)
 	for (i = 0; i < l->n; i++) {
 		const struct po_msg *m = &l->v[i];
 
+		if (!msg_kept(o, m))
+			continue;
 		if ((m->ctxt && cs_has_non_ascii(m->ctxt)) ||
 		    cs_has_non_ascii(m->msgid) ||
 		    (m->msgid_plural && cs_has_non_ascii(m->msgid_plural)))
@@ -278,15 +298,23 @@ charset_convert(const struct options *o, const char *file, struct po_list *l)
 		return;
 	}
 	if (cs != NULL && strcmp(cs, "CHARSET") == 0) {
-		char *nh = cs_header_set_charset(h->str[0], "UTF-8");
+		char *nh;
 
+		if (any_non_ascii(o, l)) {
+			fflush(stdout);
+			fprintf(stderr, "%s: %s: non-ASCII text but the "
+			    "charset in the header is the placeholder "
+			    "\"CHARSET\"\n", prog_name, file);
+			exit(1);
+		}
+		nh = cs_header_set_charset(h->str[0], "UTF-8");
 		free(h->str[0]);
 		h->str[0] = nh;
 		free(cs);
 		return;
 	}
 	if (cs == NULL) {
-		if (any_non_ascii(l)) {
+		if (any_non_ascii(o, l)) {
 			fflush(stdout);
 			fprintf(stderr, "%s: %s: non-ASCII text but the "
 			    "header entry has no charset\n", prog_name, file);
@@ -297,6 +325,8 @@ charset_convert(const struct options *o, const char *file, struct po_list *l)
 	for (i = 0; i < l->n; i++) {
 		struct po_msg *m = &l->v[i];
 
+		if (!msg_kept(o, m))
+			continue;
 		if (m->ctxt)
 			convert_str(cs, &m->ctxt, file, m->id_line);
 		convert_str(cs, &m->msgid, file, m->id_line);
@@ -327,7 +357,7 @@ static const struct {
 	{ "MIME-Version", NULL },
 	{ "Content-Type", "text/plain; charset=CHARSET" },
 	{ "Content-Transfer-Encoding", NULL },
-	{ "Language", NULL }
+	{ "Language", "" }
 };
 
 /* Finds "FIELD:" at a line start; returns the value (after blanks). */
@@ -515,18 +545,25 @@ check_newlines(const struct options *o, const struct po_msg *m)
 		    "both start and end with a newline, or both lack one");
 }
 
+/*
+ * Checks the translations of M against its message id for one format
+ * type.
+ */
 static void
-check_format_msg(const struct po_msg *m, const struct plural_info *pi)
+check_format_kind(const struct options *o, const struct po_msg *m,
+    const struct plural_info *pi, int kind)
 {
-	struct cfmt id, st;
+	struct fspec id, st;
 	char why[160];
 	int i;
 
-	if (m->c_format <= 0 || m->fuzzy || m->str[0][0] == '\0')
+	(void)o;
+	fk_parse(kind, m->msgid_plural != NULL ? m->msgid_plural : m->msgid, 1,
+	    &id);
+	if (!id.valid) {
+		fspec_free(&id);
 		return;
-	cfmt_parse(m->msgid_plural != NULL ? m->msgid_plural : m->msgid, &id);
-	if (!id.valid)
-		return;
+	}
 	for (i = 0; i < m->nstr; i++) {
 		int fewer = 0;
 		char name[32];
@@ -544,19 +581,34 @@ check_format_msg(const struct po_msg *m, const struct plural_info *pi)
 		} else {
 			snprintf(name, sizeof name, "msgstr");
 		}
-		cfmt_parse(m->str[i], &st);
+		fk_parse(kind, m->str[i], 0, &st);
 		if (!st.valid) {
-			report_error(m->file, m->line, 0, "%s is not a valid C "
-			    "format string, unlike %s (%s)", name,
+			report_error(m->file, m->line, 0, "%s is not a valid "
+			    "%s, unlike %s (%s)", name, fk_label(kind),
 			    m->msgid_plural ? "msgid_plural" : "msgid",
 			    st.why);
-			continue;
-		}
-		if (cfmt_compare(&id, &st, fewer, why, sizeof why))
+		} else if (fk_compare(kind, &id, &st, fewer, why,
+		    sizeof why)) {
 			report_error(m->file, m->line, 0, "%s vs %s: %s",
 			    m->msgid_plural ? "msgid_plural" : "msgid", name,
 			    why);
+		}
+		fspec_free(&st);
 	}
+	fspec_free(&id);
+}
+
+static void
+check_format_msg(const struct options *o, const struct po_msg *m,
+    const struct plural_info *pi)
+{
+	int k;
+
+	if (!msg_kept(o, m))
+		return;
+	for (k = 0; k < FK_COUNT; k++)
+		if (m->fmt[k] > 0)
+			check_format_kind(o, m, pi, k);
 }
 
 /*
@@ -819,10 +871,12 @@ main(int argc, char **argv)
 		struct po_list *l = &lists[fi];
 		const char *fname = lists[fi].n > 0 ? l->v[0].file : files[fi];
 		struct po_msg *h = po_find_header(l);
-		int plural_line = 0;
+		int plural_line = 0, nplurals_reported = 0;
 
+		/* only plural entries that are written count */
 		for (i = 0; i < l->n; i++)
-			if (l->v[i].msgid_plural != NULL) {
+			if (l->v + i != h && l->v[i].msgid_plural != NULL &&
+			    msg_kept(&o, &l->v[i])) {
 				plural_line = l->v[i].line;
 				break;
 			}
@@ -851,9 +905,12 @@ main(int argc, char **argv)
 
 			if (m == h)
 				continue;
+			/* one report per catalog, at the first such message */
 			if (o.check_header && pinfo[fi].have &&
-			    m->msgid_plural != NULL && !m->fuzzy &&
-			    m->nstr != pinfo[fi].nplurals) {
+			    m->msgid_plural != NULL && msg_kept(&o, m) &&
+			    m->nstr != pinfo[fi].nplurals &&
+			    !nplurals_reported) {
+				nplurals_reported = 1;
 				report_note(fname, h->line, 0, "the header "
 				    "declares nplurals=%d...", pinfo[fi].nplurals);
 				report_error(fname, m->line, 0, "...but this "
@@ -862,7 +919,7 @@ main(int argc, char **argv)
 			}
 			check_newlines(&o, m);
 			if (o.check_format)
-				check_format_msg(m, &pinfo[fi]);
+				check_format_msg(&o, m, &pinfo[fi]);
 		}
 	}
 	if (header_fatal || hard)

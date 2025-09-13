@@ -22,7 +22,8 @@ struct parser {
 	int nstr, strcap;
 	int have_ctxt, have_plural;
 	int line_id, line_str;
-	int fuzzy, cfmt;
+	int fuzzy;
+	signed char fmt[FK_COUNT];
 	int poison;           /* entry had a syntax error: drop it */
 	int empty_field;      /* keyword seen, its string not yet */
 	int skipping;         /* stray text outside an entry: muted */
@@ -85,7 +86,7 @@ reset_entry(struct parser *p)
 	p->have_ctxt = p->have_plural = 0;
 	p->line_id = p->line_str = 0;
 	p->fuzzy = 0;
-	p->cfmt = 0;
+	memset(p->fmt, 0, sizeof p->fmt);
 	p->cur = NULL;
 	p->poison = 0;
 	p->empty_field = 0;
@@ -124,7 +125,8 @@ flush(struct parser *p)
 	for (i = 0; i < p->nstr; i++)
 		m->str[i] = xstrdup(p->str[i].p);
 	m->fuzzy = p->fuzzy;
-	m->c_format = p->cfmt;
+	memcpy(m->fmt, p->fmt, sizeof m->fmt);
+	m->c_format = p->fmt[FK_C];
 	m->line = p->line_str;
 	m->id_line = p->line_id;
 	m->file = p->fname;
@@ -264,10 +266,13 @@ parse_flags(struct parser *p, const char *s)
 		n = (size_t)(e - s);
 		if (n == 5 && strncmp(s, "fuzzy", 5) == 0)
 			p->fuzzy = 1;
-		else if (n == 8 && strncmp(s, "c-format", 8) == 0)
-			p->cfmt = 1;
-		else if (n == 11 && strncmp(s, "no-c-format", 11) == 0)
-			p->cfmt = -1;
+		else {
+			int neg = n > 3 && strncmp(s, "no-", 3) == 0;
+			int k = fk_find(s + (neg ? 3 : 0), n - (neg ? 3 : 0));
+
+			if (k >= 0)
+				p->fmt[k] = neg ? -1 : 1;
+		}
 		s = e;
 	}
 }
@@ -599,17 +604,29 @@ put_quoted(struct buf *b, const char *kw, const char *s)
 void
 po_format_msg(struct buf *b, const struct po_msg *m)
 {
-	int i;
+	int i, k, any = m->fuzzy;
 	char kw[32];
 
-	if (m->fuzzy || m->c_format != 0) {
+	for (k = 0; k < FK_COUNT; k++)
+		if (m->fmt[k] != 0)
+			any = 1;
+	if (any) {
+		int first = 1;
+
 		buf_adds(b, "#,");
-		if (m->fuzzy)
+		if (m->fuzzy) {
 			buf_adds(b, " fuzzy");
-		if (m->c_format != 0)
-			buf_adds(b, m->fuzzy ? ", " : " "),
-			buf_adds(b, m->c_format > 0 ? "c-format" :
-			    "no-c-format");
+			first = 0;
+		}
+		for (k = 0; k < FK_COUNT; k++) {
+			if (m->fmt[k] == 0)
+				continue;
+			buf_adds(b, first ? " " : ", ");
+			if (m->fmt[k] < 0)
+				buf_adds(b, "no-");
+			buf_adds(b, fk_flag(k));
+			first = 0;
+		}
 		buf_addc(b, '\n');
 	}
 	if (m->ctxt != NULL)

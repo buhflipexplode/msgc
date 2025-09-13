@@ -4,6 +4,8 @@
 
 #include <stddef.h>
 
+#include "fmtkind.h"
+
 /* One catalog entry.  All strings are NUL-terminated and unescaped. */
 struct po_msg {
 	char *ctxt;          /* msgctxt, or NULL */
@@ -13,6 +15,7 @@ struct po_msg {
 	int nstr;
 	int fuzzy;
 	int c_format;        /* 1: c-format, -1: no-c-format, 0: absent */
+	signed char fmt[FK_COUNT];   /* the same for every format type */
 	int line;            /* line of the first msgstr */
 	int id_line;         /* line of msgid */
 	int sysdep;          /* set by msgfmt: written as a sysdep string */

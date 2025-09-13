@@ -82,13 +82,31 @@ and
 .Fl -check-header
 do.
 .It Fl -check-format
-For messages marked
-.Sq c-format ,
-check that the translation uses the same conversion specifications as the
+For every message that is written to the catalog and is marked with a
+format flag, check that the translation uses the same arguments as the
 original.
-Entries that are fuzzy, untranslated or marked
-.Sq no-c-format
-are not checked.
+The flags that are checked are
+.Sq c-format ,
+.Sq objc-format ,
+.Sq gcc-internal-format ,
+.Sq gfc-internal-format ,
+.Sq perl-format ,
+.Sq perl-brace-format ,
+.Sq tcl-format ,
+.Sq sh-printf-format ,
+.Sq awk-format ,
+.Sq php-format ,
+.Sq librep-format ,
+.Sq modula2-format ,
+.Sq ycp-format ,
+.Sq smalltalk-format
+and
+.Sq qt-format .
+Entries that are fuzzy (unless
+.Fl -use-fuzzy
+is given), untranslated or marked with the matching
+.Sq no-
+flag are not checked.
 Other format flags such as
 .Sq python-format
 are not checked.
@@ -292,9 +310,12 @@ Messages containing the C99
 macro names such as
 .Ic <PRId64>
 are stored literally and not expanded.
-The check for
-.Sq python-format
-and the other non-C format flags, and the accelerator checks, are not done.
+The checks for
+.Sq python-format ,
+.Sq java-format
+and the other format flags that are not listed under
+.Fl -check-format ,
+and the accelerator checks, are not done.
 The first line of
 .Fl -version
 has the form

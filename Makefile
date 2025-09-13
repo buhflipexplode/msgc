@@ -30,12 +30,13 @@ PROGS = msgfmt msgmerge xgettext msginit msgcat msgunfmt gettext ngettext
 
 HDRS = src/posix.h src/util.h src/version.h src/po.h src/mo.h \
 	src/charset.h src/fmtcheck.h src/plural.h src/standin.h src/sysdep.h \
-	src/gtcommon.h
+	src/gtcommon.h src/fmtkind.h
 
-COMMON_OBJ = src/util.o src/po.o src/charset.o
+COMMON_OBJ = src/util.o src/po.o src/charset.o src/fmtname.o
 
 MSGFMT_OBJ = src/msgfmt.o src/mo.o src/fmtcheck.o src/sysdep.o \
-	src/plural.o $(COMMON_OBJ)
+	src/plural.o src/fmtkind.o src/fmt_c.o src/fmt_gcc.o src/fmt_perl.o src/fmt_printf.o src/fmt_num.o \
+	$(COMMON_OBJ)
 MSGMERGE_OBJ = src/msgmerge.o src/standin.o $(COMMON_OBJ)
 XGETTEXT_OBJ = src/xgettext.o src/standin.o $(COMMON_OBJ)
 MSGINIT_OBJ = src/msginit.o src/standin.o $(COMMON_OBJ)

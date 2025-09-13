@@ -15,6 +15,10 @@ struct cfmt {
 };
 
 void cfmt_parse(const char *s, struct cfmt *out);
+/* For a message id: the "I" flag is not a flag there. */
+void cfmt_parse_msgid(const char *s, struct cfmt *out);
+/* The Objective C variant: "%@" is an object argument. */
+void cfmt_parse_objc(const char *s, struct cfmt *out, int is_msgid);
 
 /*
  * Like cfmt_parse, and calls CB for every system-dependent reference met
@@ -25,14 +29,5 @@ void cfmt_parse(const char *s, struct cfmt *out);
 typedef void (*cfmt_ref_cb)(void *ctx, int id, size_t start, size_t end);
 void cfmt_parse_refs(const char *s, struct cfmt *out, cfmt_ref_cb cb,
     void *ctx);
-
-/*
- * Compares the argument lists of MSGID and MSGSTR.  When FEWER_OK is set
- * the translation may use a prefix of the original's arguments (used for a
- * plural form that is only selected for n == 1).  Returns 0 when they
- * agree, or a diagnostic text in BUF.
- */
-int cfmt_compare(const struct cfmt *id, const struct cfmt *str, int fewer_ok,
-    char *buf, unsigned buflen);
 
 #endif
