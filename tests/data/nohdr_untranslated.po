@@ -1,0 +1,7 @@
+# SPDX-License-Identifier: 0BSD
+msgid "café"
+msgstr ""
+
+#, c-format
+msgid "x %s"
+msgstr ""

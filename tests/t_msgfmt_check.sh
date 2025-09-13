@@ -119,4 +119,32 @@ rm -f np_few.mo
 [ -s np_few.mo ] && pass "check: catalog is written despite check errors" ||
     fail "check: catalog is written despite check errors"
 
+# plural entries and the header: only entries that are written count
+rc_is "plural: untranslated and fuzzy plural entries need no Plural-Forms" 0 \
+    "$MSGFMT" -c -o /dev/null plural_nohdr_untr.po
+rc_is "plural: a translated plural entry needs Plural-Forms" 1 "$MSGFMT" -c \
+    -o /dev/null plural_nohdr_tr.po
+rc_is "plural: a fuzzy plural entry counts with -f" 1 "$MSGFMT" -c -f \
+    -o /dev/null plural_nohdr_untr.po
+rc_is "plural: no Plural-Forms is fine without -c" 0 "$MSGFMT" -o /dev/null \
+    plural_nohdr_tr.po
+"$MSGFMT" -c -o /dev/null plural_nohdr_tr.po >pn.out 2>&1
+eq_text "plural: the first written plural entry is the one named" \
+    "2" "$(grep -c 'plural_nohdr_tr.po:13' pn.out)"
+rc_is "plural: an empty first form means untranslated" 0 "$MSGFMT" -c \
+    -o /dev/null plural_first_empty.po
+"$MSGFMT" -c -o /dev/null plural_mismatch.po >pm2.out 2>&1
+eq_text "plural: a wrong number of forms is reported once" "1:1" \
+    "$?:$(grep -c 'found 1 fatal error' pm2.out)"
+"$MSGFMT" -c -f -o /dev/null plural_mismatch.po >pm2.out 2>&1
+eq_text "plural: a fuzzy entry with the wrong number counts with -f" "1:1" \
+    "$?:$(grep -c 'found 1 fatal error' pm2.out)"
+
+# entries that are not written are not checked, with -f the fuzzy ones are
+rc_is "check: fuzzy format mismatches are skipped" 0 "$MSGFMT" -c \
+    -o /dev/null fuzzy_formats.po
+"$MSGFMT" -c -f -o /dev/null fuzzy_formats.po >ff.out 2>&1
+eq_text "check: fuzzy format mismatches count with -f" "1:4" \
+    "$?:$(sed -n 's/.*found \([0-9]*\) fatal error.*/\1/p' ff.out)"
+
 finish

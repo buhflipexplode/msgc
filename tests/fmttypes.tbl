@@ -1,0 +1,183 @@
+# SPDX-License-Identifier: 0BSD
+#
+# Cases for the checks of the format types other than plain C.  Fields,
+# separated by '|':
+#   description | flag | msgid | msgstr | expected result (ok or err)
+# "err" means that msgfmt -c reports exactly one error for the entry.  A
+# message id that is not a valid string of its type is not checked at all.
+#
+# C and Objective C
+C: float length l is not valid|c-format|a %f|a %lf|err
+C: float length l in the id is not valid|c-format|a %lf|a %d %d|ok
+C: float length h|c-format|a %hf|a %s|ok
+C: long double spellings agree|c-format|a %Lf|a %llf|ok
+C: L, ll and q agree for integers|c-format|a %Ld %qd|a %lld %lld|ok
+C: char with ll is not valid|c-format|a %c|a %llc|err
+C: string with h in the id|c-format|a %hs|a %d|ok
+C: binary conversion|c-format|a %b|a %u|ok
+C: I flag in the id|c-format|a %Id|a %s|ok
+C: I flag in the translation|c-format|a %d|a %Id|ok
+C: plain macro vs macro of the same type|c-format|a %<PRIu64>|a %<PRIx64>|ok
+C: macro signedness|c-format|a %<PRId64>|a %<PRIu64>|err
+C: d and i macros|c-format|a %<PRId32>|a %<PRIi32>|ok
+C: macro widths differ|c-format|a %<PRIu32>|a %<PRIu64>|err
+C: macro octal and unsigned|c-format|a %<PRIo16>|a %<PRIX16>|ok
+C: MAX macro is the type of j|c-format|a %ju|a %<PRIxMAX>|ok
+C: MAX macro signed|c-format|a %jd|a %<PRIuMAX>|err
+C: 64 bit macro is not long long|c-format|a %<PRIu64>|a %llu|err
+C: PTR macros|c-format|a %<PRIuPTR>|a %<PRIxPTR>|ok
+C: LEAST and FAST differ|c-format|a %<PRIuFAST16>|a %<PRIuLEAST16>|err
+C: macro against plain|c-format|a %<PRId32>|a %d|err
+C: numbered macros|c-format|a %1$<PRIu64> %1$<PRIx64>|a %1$<PRIu64>|ok
+Objective C: object argument|objc-format|a %@|a %@|ok
+Objective C: object vs string|objc-format|a %@|a %s|err
+Objective C: no object in C|c-format|a %@|a %d|ok
+#
+# The compiler's diagnostics
+GCC: quotes|gcc-internal-format|a %<b%> c|a %<b%> c|ok
+GCC: unterminated quote|gcc-internal-format|a %<b%> c|a %<b c|err
+GCC: closing without opening|gcc-internal-format|a %<b%> c|a b%> c|err
+GCC: nested quotes|gcc-internal-format|a %<b%> c|a %<%<b%>%> c|err
+GCC: two groups|gcc-internal-format|a %<b%> c|a %<b%> %<c%>|ok
+GCC: group left open in the id|gcc-internal-format|a %<b|a %d|ok
+GCC: apostrophe is no group|gcc-internal-format|a %<b%>|a %'b%'|ok
+GCC: quote and URL groups cross|gcc-internal-format|a %<b%{c%>%}|a %<b%{c%>%}|ok
+GCC: color group|gcc-internal-format|a %r%s%R|a %r%s%R|ok
+GCC: color group order|gcc-internal-format|a %r%s%R|a %R%s%r|err
+GCC: color takes an argument|gcc-internal-format|a|a %r%R|err
+GCC: URL takes an argument|gcc-internal-format|a %{b%}|a %s|err
+GCC: q flag|gcc-internal-format|a %qs|a %s|ok
+GCC: d and i|gcc-internal-format|a %d|a %i|ok
+GCC: d and u|gcc-internal-format|a %d|a %u|err
+GCC: length changes the type of d|gcc-internal-format|a %d|a %ld|err
+GCC: length does not change s|gcc-internal-format|a %s|a %ls|ok
+GCC: unsigned conversions agree|gcc-internal-format|a %u|a %x|ok
+GCC: tree letters differ|gcc-internal-format|a %D|a %E|err
+GCC: swapped arguments|gcc-internal-format|a %s %d|a %d %s|err
+GCC: numbered swap|gcc-internal-format|a %1$s %2$d|a %2$d %1$s|ok
+GCC: numbers may skip|gcc-internal-format|a %2$s|a %2$s|ok
+GCC: numbered and unnumbered|gcc-internal-format|a %s %d|a %1$s %d|err
+GCC: precision star|gcc-internal-format|a %.*s|a %d %s|ok
+GCC: precision star argument order|gcc-internal-format|a %.*s|a %s %d|err
+GCC: precision only for s|gcc-internal-format|a %s|a %.2d|err
+GCC: width is not allowed|gcc-internal-format|a %s|a %5s|err
+GCC: width in the id|gcc-internal-format|a %5s|a %d|ok
+GCC: h is not a length|gcc-internal-format|a %s|a %hd|err
+GCC: repeated flag|gcc-internal-format|a %s|a %++d|err
+GCC: Z takes two arguments|gcc-internal-format|a %Z|a %p %d|err
+GCC: percent C marks the use|gcc-internal-format|a %C|a|err
+GCC: percent C both|gcc-internal-format|a %C %s|a %s %C|ok
+GCC: percent m marks the use|gcc-internal-format|a|a %m|err
+GCC: percent m takes no flag|gcc-internal-format|a|a %+m|err
+GCC: missing conversion|gcc-internal-format|a %d|a %|err
+Fortran: same|gfc-internal-format|a %d %s|a %d %s|ok
+Fortran: swapped|gfc-internal-format|a %d %s|a %s %d|err
+Fortran: numbered swap|gfc-internal-format|a %d %s|a %2$s %1$d|ok
+Fortran: numbered and unnumbered|gfc-internal-format|a %d %s|a %1$d %s|ok
+Fortran: unnumbered continues after a number|gfc-internal-format|a %1$d %d|a %d %d|ok
+Fortran: unnumbered continues, fewer|gfc-internal-format|a %1$d %d|a %d|err
+Fortran: skipped number|gfc-internal-format|a %d|a %3$d|err
+Fortran: location is no argument|gfc-internal-format|a %C %d|a %d %C|ok
+Fortran: location must be kept|gfc-internal-format|a %C %d|a %d|err
+Fortran: location must not be added|gfc-internal-format|a %d|a %C %d|err
+Fortran: L is an argument|gfc-internal-format|a %L|a %d|err
+Fortran: long modifier|gfc-internal-format|a %ld|a %d|err
+Fortran: no width|gfc-internal-format|a %d|a %5d|err
+Fortran: no ls|gfc-internal-format|a %s|a %ls|err
+#
+# Perl
+Perl: same|perl-format|a %s %d|a %s %d|ok
+Perl: numbers may skip|perl-format|a %2$s|a %2$s|ok
+Perl: numbered swap|perl-format|a %1$s %2$d|a %2$d %1$s|ok
+Perl: unnumbered counter ignores numbers|perl-format|a %1$s %s|a %1$s %s|ok
+Perl: width star is an int|perl-format|a %*d|a %d %d|ok
+Perl: width star counts|perl-format|a %*d|a %d|err
+Perl: precision star|perl-format|a %.*s|a %d %s|ok
+Perl: vector flag|perl-format|a %vd|a %_|ok
+Perl: vector join argument|perl-format|a %*vd|a %_ %_|ok
+Perl: size V and D|perl-format|a %Vd|a %D|ok
+Perl: lf is not valid|perl-format|a %s|a %lf|err
+Perl: hh is not valid|perl-format|a %s|a %hhd|err
+Perl: percent with flags|perl-format|a %5%|a|ok
+Perl: B is not a conversion|perl-format|a %s|a %B|err
+Perl: c vs s|perl-format|a %c|a %s|err
+Perl: e and f agree|perl-format|a %e|a %f|ok
+Perl: o and x agree|perl-format|a %o|a %x|ok
+Perl: ld and d differ|perl-format|a %ld|a %d|err
+Perl: flags repeat|perl-format|a %s|a %--++s|ok
+Perl brace: same|perl-brace-format|a {n} {m}|a {m} {n}|ok
+Perl brace: missing name|perl-brace-format|a {n} {m}|a {n}|err
+Perl brace: extra name is allowed|perl-brace-format|a {n}|a {n} {m}|ok
+Perl brace: no names in the id|perl-brace-format|a|a {n}|ok
+Perl brace: names are case sensitive|perl-brace-format|a {n}|a {N}|err
+Perl brace: spaces make it text|perl-brace-format|a { n }|a|ok
+Perl brace: digits are no names|perl-brace-format|a {1}|a|ok
+Perl brace: doubled braces|perl-brace-format|a {{n}}|a {n}|ok
+Perl brace: repeated name|perl-brace-format|a {n} {n}|a {n}|ok
+#
+# Languages with printf-like functions
+Tcl: same|tcl-format|a %d %s|a %d %s|ok
+Tcl: l is ignored for d|tcl-format|a %ld|a %d|ok
+Tcl: h is not l|tcl-format|a %hd|a %d|err
+Tcl: float with l|tcl-format|a %lf|a %f|ok
+Tcl: no ll|tcl-format|a %s|a %lld|err
+Tcl: star|tcl-format|a %*d|a %d %d|ok
+Tcl: star with number|tcl-format|a %1$*d|a %1$d %2$d|ok
+Tcl: no mixing|tcl-format|a %1$d %d|a %d|ok
+Tcl: F is not a conversion|tcl-format|a %s|a %F|err
+Shell printf: same|sh-printf-format|a %d %s|a %d %s|ok
+Shell printf: i and d|sh-printf-format|a %i|a %d|ok
+Shell printf: no length|sh-printf-format|a %s|a %ld|err
+Shell printf: no star|sh-printf-format|a %s|a %*d|err
+Shell printf: zero flag for s|sh-printf-format|a %s|a %05s|err
+Shell printf: hash flag for d|sh-printf-format|a %s|a %#d|err
+Shell printf: hash flag for x|sh-printf-format|a %x|a %#x|ok
+Shell printf: floats agree|sh-printf-format|a %e|a %A|ok
+awk: star|awk-format|a %*d|a %d %d|ok
+awk: percent with flags|awk-format|a %5%|a|ok
+awk: no length|awk-format|a %s|a %ld|err
+awk: numbered star|awk-format|a %1$*2$d|a %1$d %2$d|ok
+awk: u and x|awk-format|a %u|a %x|ok
+PHP: all integer conversions agree|php-format|a %d|a %x|ok
+PHP: c and s differ|php-format|a %c|a %s|err
+PHP: sign flag is not valid|php-format|a %s|a %+d|err
+PHP: padding character|php-format|a %s|a %'*10s|ok
+PHP: precision needs digits|php-format|a %s|a %.s|err
+PHP: no star|php-format|a %s|a %*d|err
+PHP: numbered and unnumbered|php-format|a %1$s %s|a %s %s|err
+PHP: numbered counter|php-format|a %s|a %1$s %s|ok
+librep: S is a class of its own|librep-format|a %S|a %s|err
+librep: d and x agree|librep-format|a %d|a %x|ok
+librep: unnumbered continues after a number|librep-format|a %1$d %d|a %d %d|ok
+librep: percent with flags|librep-format|a %5%|a|ok
+Modula-2: u and x agree|modula2-format|a %u|a %x|ok
+Modula-2: d and u differ|modula2-format|a %d|a %u|err
+Modula-2: no precision|modula2-format|a %s|a %.2s|err
+Modula-2: width|modula2-format|a %s|a %5s|ok
+#
+# Percent and a number
+YCP: same|ycp-format|a %1 %2|a %2 %1|ok
+YCP: zero is not a number|ycp-format|a %1|a %0|err
+YCP: one digit only|ycp-format|a %1|a %12|ok
+YCP: doubled percent|ycp-format|a %1|a %%1|err
+YCP: missing|ycp-format|a %1|a|err
+YCP: extra|ycp-format|a|a %1|err
+YCP: percent at the end|ycp-format|a %1|a 100%|err
+YCP: letter after percent|ycp-format|a %1|a %s|err
+YCP: numbers may skip|ycp-format|a %2|a %2 %2|ok
+Smalltalk: same|smalltalk-format|a %1 %3|a %3 %1|ok
+Smalltalk: percent and a letter|smalltalk-format|a %1|a %1 %a|err
+Smalltalk: missing|smalltalk-format|a %1 %2|a %1|err
+Qt: same|qt-format|a %1 %2|a %2 %1|ok
+Qt: text after a number|qt-format|a %1|a %1a|ok
+Qt: percent and a letter is text|qt-format|a %1|a %1 %a|ok
+Qt: two digits|qt-format|a %12|a %12|ok
+Qt: three digits are two and text|qt-format|a %123|a %12 3|ok
+Qt: two digits make a different argument|qt-format|a %12|a %1|err
+Qt: simple id and two-digit translation|qt-format|a %1|a %01|err
+Qt: simple id and L flag|qt-format|a %1|a %L1|err
+Qt: L flag in the id only|qt-format|a %L1|a %1|ok
+Qt: repeated|qt-format|a %1|a %1 %1|ok
+Qt: zero|qt-format|a %0|a %0|ok
+Qt: missing|qt-format|a %1 %2|a %1|err
+Qt: extra|qt-format|a %1|a %1 %2|err

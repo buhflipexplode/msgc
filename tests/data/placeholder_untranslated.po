@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: 0BSD
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=CHARSET\n"
+
+msgid "a"
+msgstr "b"
+
+msgid "café"
+msgstr ""
+
+#, fuzzy
+msgid "c"
+msgstr "café"

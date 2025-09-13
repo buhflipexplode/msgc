@@ -125,6 +125,23 @@ mkpo() {
 	} >"$1"
 }
 
+# mkfmt FILE FLAG MSGID MSGSTR: write a catalog with a full header and one
+# entry marked FLAG (for example c-format).
+mkfmt() {
+	{
+		printf '%s\n' 'msgid ""' 'msgstr ""'
+		printf '%s\n' '"Project-Id-Version: t 1\n"' \
+		    '"PO-Revision-Date: 2020-01-01 00:00+0000\n"' \
+		    '"Last-Translator: T <t@example.invalid>\n"' \
+		    '"Language-Team: none\n"' '"Language: xx\n"' \
+		    '"MIME-Version: 1.0\n"' \
+		    '"Content-Type: text/plain; charset=UTF-8\n"' \
+		    '"Content-Transfer-Encoding: 8bit\n"' \
+		    '"Plural-Forms: nplurals=2; plural=(n != 1);\n"'
+		printf '\n#, %s\nmsgid "%s"\nmsgstr "%s"\n' "$2" "$3" "$4"
+	} >"$1"
+}
+
 # with_env VAR VALUE COMMAND...: run COMMAND with VAR set to VALUE, then
 # restore VAR.  Assignments in front of a shell function would not be
 # portable.

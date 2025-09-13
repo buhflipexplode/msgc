@@ -80,4 +80,33 @@ printf 'msgid ""\nmsgstr "Content-Type: text/plain; charset=ASCII\\n"\n\nmsgid "
 rc_is "charset: invalid input for the declared charset fails" 1 \
     "$MSGFMT" -o /dev/null asc.po
 
+# only the entries that are written are looked at for non-ASCII text
+rm -f nu.mo
+"$MSGFMT" -o nu.mo nohdr_untranslated.po >nu.err 2>&1
+eq_text "charset: untranslated non-ASCII text needs no charset" "0:no" \
+    "$?:$([ -e nu.mo ] && echo yes || echo no)"
+rc_is "charset: header-less catalog with translated non-ASCII text" 1 \
+    "$MSGFMT" -o /dev/null nohdr8.po
+rc_is "charset: header-less, translated non-ASCII text, -c" 1 "$MSGFMT" -c \
+    -o /dev/null nohdr8.po
+rm -f nf.mo
+"$MSGFMT" -o nf.mo nocharset_fuzzy.po >nf.err 2>&1
+eq_text "charset: fuzzy and untranslated non-ASCII text is left alone" \
+    "0:yes" "$?:$([ -e nf.mo ] && echo yes || echo no)"
+rc_is "charset: a fuzzy entry with non-ASCII text counts with -f" 1 \
+    "$MSGFMT" -f -o /dev/null nocharset_fuzzy.po
+rc_is "charset: --no-convert needs no charset" 0 "$MSGFMT" --no-convert \
+    -o /dev/null nocharset_fuzzy.po
+rc_is "charset: placeholder with non-ASCII text in a translation" 1 \
+    "$MSGFMT" -o /dev/null placeholder_nonascii.po
+rm -f pu.mo
+"$MSGFMT" -o pu.mo placeholder_untranslated.po >pu.err 2>&1
+eq_text "charset: placeholder with non-ASCII text only in skipped entries" \
+    "0:yes" "$?:$([ -e pu.mo ] && echo yes || echo no)"
+has_text "charset: the placeholder is still warned about" "CHARSET" pu.err
+rc_is "charset: placeholder, non-ASCII text, --no-convert" 0 "$MSGFMT" \
+    --no-convert -o /dev/null placeholder_nonascii.po
+rc_is "charset: placeholder, fuzzy non-ASCII text, -f" 1 "$MSGFMT" -f \
+    -o /dev/null placeholder_untranslated.po
+
 finish

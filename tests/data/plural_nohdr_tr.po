@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: 0BSD
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "one file"
+msgid_plural "%d files"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "one dir"
+msgid_plural "%d dirs"
+msgstr[0] "un dossier"
+msgstr[1] "%d dossiers"

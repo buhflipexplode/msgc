@@ -1,0 +1,26 @@
+# SPDX-License-Identifier: 0BSD
+msgid ""
+msgstr ""
+"Project-Id-Version: t 1\n"
+"PO-Revision-Date: 2020-01-01 00:00+0000\n"
+"Last-Translator: T <t@example.invalid>\n"
+"Language-Team: none\n"
+"Language: xx\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#, fuzzy, c-format
+msgid "a %d"
+msgstr "b %s"
+
+#, fuzzy, perl-format
+msgid "c %d"
+msgid_plural "cs %d"
+msgstr[0] "d %s"
+msgstr[1] "ds %s"
+
+#, fuzzy, gcc-internal-format
+msgid "e %<f%>"
+msgstr "g %<f"

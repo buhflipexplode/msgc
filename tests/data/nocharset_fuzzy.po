@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: 0BSD
+msgid ""
+msgstr ""
+"X-Note: none\n"
+
+msgid "a"
+msgstr "b"
+
+#, fuzzy
+msgid "café"
+msgstr "thé"
+
+msgid "thé"
+msgstr ""
