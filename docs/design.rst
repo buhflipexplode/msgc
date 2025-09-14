@@ -92,7 +92,14 @@ Source layout
    * - ``src/plural.c``
      - Parser and evaluator of ``Plural-Forms`` expressions.
    * - ``src/fmtcheck.c``
-     - C format string parser and comparison.
+     - Parser of C format strings (and of the Objective C variant).
+   * - ``src/fmtkind.c`` ``src/fmtname.c``
+     - The format types: the table of flag names (shared by every program
+       that reads PO files), argument lists, and the comparison of the
+       arguments of a message id and a translation.
+   * - ``src/fmt_c.c`` ``src/fmt_gcc.c`` ``src/fmt_perl.c``
+       ``src/fmt_printf.c`` ``src/fmt_num.c``
+     - The parsers of the individual format types.
    * - ``src/mo.c``
      - ``.mo`` writer and reader.
    * - ``src/msgfmt.c``
@@ -125,11 +132,12 @@ The ``msgfmt`` pipeline
 3. Duplicate message definitions are looked for across all files. The key
    is the context, the byte 4, and the message id; a plural entry and a
    singular entry with the same id collide.
-4. Header and message checks run. Newline agreement is always checked;
-   format and header checks only with ``-c``, ``--check-format`` and
-   ``--check-header``.
-5. Messages are converted to UTF-8, the charset in the header is rewritten
-   to ``UTF-8``, and the entries are sorted bytewise by key.
+4. Header and message checks run, for the messages that are written (see
+   `Checks`_). Newline agreement is always checked; format and header
+   checks only with ``-c``, ``--check-format`` and ``--check-header``.
+5. Messages that are written are converted to UTF-8, the charset in the
+   header is rewritten to ``UTF-8``, and the entries are sorted bytewise
+   by key.
 6. Messages marked ``c-format`` are scanned for system-dependent parts, in
    the order of the input, and their expanded forms are merged into the
    sorted entries (see `System-dependent strings`_).
@@ -182,13 +190,20 @@ PO syntax details
 Charset handling
 ----------------
 
-The charset is found by searching the header for ``charset=``. If the
-header names a charset other than the ``CHARSET`` placeholder, all
-strings are converted to UTF-8 and the header is rewritten, so a catalog
-declared ``utf-8`` is written with ``UTF-8``. With the placeholder, only
-the header is rewritten (and a warning is given). With no charset, a
-warning is given if there is a header, and non-ASCII text is an error.
-``--no-convert`` turns all of this off.
+The charset is found by searching the header for ``charset=``. Only the
+messages that are written are examined and converted: those with a
+non-empty first translation that are not fuzzy (or are fuzzy and ``-f`` is
+given), and the header. An untranslated or skipped fuzzy entry may contain
+any text; a catalog of such entries and no header at all is compiled
+without a word and writes no file. If the header names a charset other than
+the ``CHARSET`` placeholder, all strings to be written are converted to
+UTF-8 and the header is rewritten, so a catalog declared ``utf-8`` is
+written with ``UTF-8``. With the placeholder, the header is rewritten and a
+warning is given; non-ASCII text in a message that is written is then an
+error (exit status 1, no output), because it cannot be converted. With no
+charset, a warning is given if there is a header, and non-ASCII text in a
+message that is written is an error. ``--no-convert`` turns all of this
+off.
 
 The header entry that is written loses its first line that starts with
 ``POT-Creation-Date:`` (exact spelling, at the start of a line, with the
@@ -219,40 +234,192 @@ rejected later, when the text is converted.
 Checks
 ------
 
-The check rules were derived from experiments with the reference tool and
-cover these points.
+The check rules were derived from experiments with the reference tool.
 
-* Always: for translated entries (and fuzzy ones when ``-f`` is given)
-  the message id, the plural id and all translations must agree in whether
-  they begin and end with a newline.
-* ``c-format`` entries that are not fuzzy and not translated-empty:
+Messages that are checked
+~~~~~~~~~~~~~~~~~~~~~~~~~
 
-  - A format string is *valid* if its directives parse, numbered and
-    unnumbered arguments are not mixed, and numbered arguments leave no gap.
-    An invalid message id disables the check for that entry; an invalid
-    translation is an error.
-  - Arguments are compared by position with the type classes: ``d``/``i``,
-    ``o``/``u``/``x``/``X``, the floating-point conversions, ``c``,
-    ``s``, ``p``, ``n``, the wide variants, and length modifiers
-    (``hh h l ll j z t L``). ``*`` widths count as ``int`` arguments.
-  - Plural entries compare every ``msgstr[N]`` with ``msgid_plural``; the
-    singular id is not compared.
-  - When ``--check-header`` is active and the header has a valid
-    ``Plural-Forms`` field, a form that no ``n`` selects is skipped and a
-    form selected for at most four values of ``n`` (``n`` from 0 to 1000)
-    may use a prefix of the arguments. The limit of four was found by
-    experiment; for example ``(n != 1)`` allows form 0 to say "one file",
-    and Russian form 0 (every ``n`` ending in 1) does not. Without
-    plural information, forms other than a single one may drop arguments.
-* ``--check-header``: the fields ``Project-Id-Version``,
-  ``PO-Revision-Date``, ``Last-Translator``, ``Language-Team``,
-  ``MIME-Version``, ``Content-Type``, ``Content-Transfer-Encoding`` and
-  ``Language`` produce a warning when missing, and ``Project-Id-Version``,
-  ``PO-Revision-Date``, ``Last-Translator``, ``Language-Team`` and
-  ``Content-Type`` when they still hold the template placeholder. A missing
-  header is an error. Plural entries without ``nplurals``/``plural``, an
-  invalid expression and plural entries with a different number of forms
-  than ``nplurals`` are errors.
+The newline, format and plural-form checks look at the messages that are
+written to the catalog: a message whose first translation is not empty and
+that is not fuzzy, or that is fuzzy when ``-f`` is given. A plural entry
+with an empty first form is untranslated, whatever its other forms hold.
+Other entries are not checked, and for plural entries the plural forms of
+the header are required only if such a message exists.
+
+Newlines
+~~~~~~~~
+
+Always: the message id, the plural id and all translations of a checked
+message must agree in whether they begin and end with a newline.
+
+Format strings
+~~~~~~~~~~~~~~
+
+A message is checked as a string of each type named by one of its flags
+(``c-format`` and so on; a ``no-`` flag switches the check off). For each
+type, the message id (the plural id for a plural entry) and each
+translation are reduced to a list of arguments, and the lists are compared.
+
+* A string is *valid* if it follows the rules of its type. An invalid
+  message id disables the check for that message. An invalid translation is
+  an error.
+* The arguments are compared by number (or by name). They must have the
+  same classes; a class is a conversion with its size, and the classes of
+  each type are those that the reference tool tells apart.
+* Plural entries compare every ``msgstr[N]`` with the plural id; the
+  singular id is not compared. When ``--check-header`` is active and the
+  header has a valid ``Plural-Forms`` field, a form that no ``n`` selects
+  is skipped and a form selected for at most four values of ``n`` (``n``
+  from 0 to 1000) may leave arguments out. The limit of four was found by
+  experiment; for example ``(n != 1)`` allows form 0 to say "one file", and
+  Russian form 0 (every ``n`` ending in 1) does not. Without plural
+  information, forms other than a single one may leave arguments out. All
+  the types below follow this rule.
+* Entries without a flag are not looked at.
+
+C and Objective C
+^^^^^^^^^^^^^^^^^
+
+The flags ``c-format`` and ``objc-format``. A directive is ``%``, an
+optional ``N$``, flags (``-+ #0'`` and ``I``), a width or ``*`` or
+``*N$``, a precision likewise, a length modifier and a conversion. The
+length modifiers are ``hh h l ll q L j z Z t``; ``L`` and ``q`` mean
+``ll``. The modifier must fit the conversion: the integer conversions
+``d i o u x X b`` take any of them, ``e E f F g G a A`` only none, ``ll``,
+``q`` or ``L``, and ``c`` and ``s`` only none or ``l``. A string with
+``%lf`` or ``%hs`` is therefore not a valid C format string. ``C``, ``S``,
+``p`` and ``n`` take any modifier; ``m`` and ``%`` take no argument.
+Objective C adds ``%@``, an object argument.
+
+Arguments are compared by position with these classes: ``d`` and ``i``;
+``o u x X b``; the floating-point conversions; ``c``; ``s``; ``C`` and
+``lc``; ``S`` and ``ls``; ``p`` with any modifier; ``n``; and the modifiers
+(``hh h l ll j z t``), each of which makes a class of its own for the
+integer conversions and for ``n``. ``*`` widths count as ``int`` arguments.
+Numbered and unnumbered arguments must not be mixed, and numbered ones
+leave no gap. The flag ``I`` is a flag only in a translation (see
+`System-dependent strings`_); in a message id, ``%Id`` is not a valid
+string.
+
+A ``<PRIxNN>`` macro (see `System-dependent strings`_) has the class of
+its signedness and width name: ``d`` and ``i`` make one class, ``o u x X``
+another, every width name (``8 16 32 64 LEAST8`` and so on, ``PTR``) is a
+class of its own, and ``MAX`` is the class of the ``j`` modifier. So
+``%<PRIu64>`` agrees with ``%<PRIx64>`` but not with ``%<PRId64>``,
+``%<PRIu32>``, ``%<PRIuMAX>`` or ``%llu``, and ``%<PRIuMAX>`` agrees with
+``%ju``.
+
+GCC and Fortran compiler diagnostics
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+``gcc-internal-format``: printf-like directives with these rules.
+
+* Directives with no value: ``%%``, ``%'``, and the groups ``%<`` ``%>``
+  (quotes), ``%{`` ``%}`` (a URL) and ``%r`` ``%R`` (a colour). A group may
+  not open inside a group of its own kind or be left open, and may not
+  close without having opened; groups of different kinds may cross.
+  ``%{`` and ``%r`` take an argument, with a class of their own.
+* ``%C`` and ``%m`` written plainly (no number, flag or modifier) take no
+  argument; a translation must use them exactly when the original does.
+  ``%C`` with a number, a flag or a modifier is an argument.
+* A conversion is ``%``, an optional ``N$``, the flags ``q + #`` (each at
+  most once) and one length modifier ``l ll z t w`` (the two ``l`` of
+  ``ll`` may be apart), a precision (``.N``, ``.*`` or ``.*N$``, only for
+  ``s``), and the conversion character, one of
+  ``@ A C D E F H I L O P Q S T V X Z c d e f i o p s u v x { r``. There
+  is no width, no ``0``, ``-`` or space flag, no ``h``, ``j`` or ``L``.
+  ``%Z`` takes a value and a count (two arguments).
+* Classes: ``d i`` and ``o u x`` each with their length modifier; every
+  other conversion character is a class of its own, whatever the modifier,
+  except that ``C`` with a number, flag or modifier differs from plain
+  ``C``.
+* Numbers may skip values. Mixing numbered and unnumbered directives is
+  invalid. ``%.*s`` takes an ``int`` and then a string; ``%N$.*M$s`` needs
+  ``M`` to be ``N - 1``.
+
+``gfc-internal-format``: ``%``, an optional ``N$`` and a conversion from
+``c d i s u C L``; ``l`` may precede ``d i u`` and makes another class. No
+flags, widths or precisions. Numbered and unnumbered directives may mix: an
+unnumbered one takes the number after the previous directive's. Numbers
+leave no gap and an argument may not be used with two classes. ``%C``
+holds a number but is left out of the comparison; a translation must use it
+exactly when the original does.
+
+Perl
+^^^^
+
+``perl-format``: ``%``, an optional ``N$``, flags (space ``+ - 0 #``, any
+number of them), a vector flag (``v``, ``*v`` or ``*N$v``), a width (digits,
+``*`` or ``*N$``), a precision (``.`` with digits, ``*`` or ``*N$`` or
+nothing), a size (``h l ll q L V I I32 I64``) and a conversion from
+``c s d i u o x X b e E f F g G D U O p n _``. Floating-point conversions
+take neither ``h`` nor ``l``; ``%`` after the other parts is a literal
+percent sign. Numbered and unnumbered directives may mix, and an
+unnumbered one counts on from the unnumbered ones before it, not from the
+numbered ones. A ``*`` is an ``int`` argument, read before the value; with
+a vector flag, the vector comes first, then the width and precision.
+Classes follow conversion and size (``d`` and ``i`` together, ``o u x X b``
+together, ``e E f F g G`` together, ``D`` as ``%Vd``, ``O`` and ``U`` as
+``%Vu``, and so on); a vector argument is a class of its own, whatever the
+conversion. Numbers may skip values.
+
+``perl-brace-format``: a placeholder is ``{name}`` with a name of ASCII
+letters, digits and underscores that does not start with a digit. Anything
+else, including a doubled brace, is text; no string is invalid. Every name
+of the message id must occur in the translation, which may use more.
+
+Printf variants of other languages
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+``tcl-format``, ``sh-printf-format``, ``awk-format``, ``php-format``,
+``librep-format`` and ``modula2-format`` share one parser. The rules of
+each (flags, widths, ``*``, numbered arguments, length modifiers, which
+conversions exist and which share a class) are the entries of a table in
+``src/fmt_printf.c``. They differ in small ways: ``%lf`` is valid in Tcl
+but not in awk, PHP has a ``'`` padding flag but no ``+``, and numbered and
+unnumbered directives mix only in PHP (where they count independently) and
+in librep (where an unnumbered one follows the previous number).
+
+Percent and a number
+^^^^^^^^^^^^^^^^^^^^
+
+``ycp-format`` and ``smalltalk-format``: ``%`` and one digit from 1 to 9
+(a second digit is text); ``%%`` is a percent sign; any other character
+after a percent sign makes the string invalid. ``qt-format``: ``%``, an
+optional ``L`` and one or two digits, where anything else is text. The
+arguments have no type: the numbers in the message id and the translation
+must be the same (``qt-format`` allows no omission in plural forms). For Qt
+a string without ``L`` and with one-digit numbers is "simple", and the
+translation of a simple string must be simple.
+
+Format types that are not checked
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+A message with any other flag (``python-format``, ``java-format``,
+``csharp-format``, ``go-format``, ``ruby-format``, ``c++-format``,
+``rust-format``, ``lisp-format``, ``scheme-format``, ``sh-format``,
+``d-format``, ``object-pascal-format``, ``javascript-format`` and the
+rest) is not checked. In the sources of the Curve base system these flags
+occur only in the example catalogs of one package (gettext), which the
+reference accepts, so the exit status agrees with it for every catalog of
+those sources.
+
+Header and plurals
+~~~~~~~~~~~~~~~~~~
+
+``--check-header``: the fields ``Project-Id-Version``,
+``PO-Revision-Date``, ``Last-Translator``, ``Language-Team``,
+``MIME-Version``, ``Content-Type``, ``Content-Transfer-Encoding`` and
+``Language`` produce a warning when missing, and ``Project-Id-Version``,
+``PO-Revision-Date``, ``Last-Translator``, ``Language-Team``,
+``Content-Type`` and ``Language`` (when empty) when they still hold the
+template value. A missing
+header is an error. An invalid ``nplurals`` or plural expression is an
+error. A catalog with a message that is written and has plural forms needs
+``nplurals`` and ``plural`` in the header (one error for each that is
+missing); with only skipped plural entries it needs neither. When both are
+present, a message with a number of forms other than ``nplurals`` is
+reported once per catalog, at the first such message.
 
 Diagnostic locations (file and line) follow the reference: an entry's
 location is the line of its first ``msgstr``, the location of a duplicate
@@ -322,8 +489,9 @@ and the ``'`` flag, but not after a length modifier (``%l<PRId64>`` is not a
 valid format string). The names are ``PRI`` followed by one of ``d i o u x
 X`` and one of ``8 16 32 64 LEAST8 LEAST16 LEAST32 LEAST64 FAST8 FAST16
 FAST32 FAST64 MAX PTR``. Other names, including ``PRIb``, are not macros.
-A macro counts as an argument type of its own in the ``-c`` checks, so
-``%<PRId64>`` agrees only with ``%<PRId64>``.
+In the ``-c`` checks a macro has the class of its signedness and width name
+(see `Checks`_), so ``%<PRIu64>`` agrees with ``%<PRIx64>`` and
+``%<PRId64>`` agrees with ``%<PRIi64>``.
 
 Two platforms are known. The first has 32-bit ``long`` and pointers, the
 second 64-bit ``long`` and pointers; ``long long`` has 64 bits on both. The
@@ -625,15 +793,22 @@ generates large catalogs.
      - Checks
      - Subject
    * - ``t_msgfmt_po.sh``
-     - 44
-     - PO syntax, escapes, obsolete entries, contexts, plurals, charsets.
+     - 55
+     - PO syntax, escapes, obsolete entries, contexts, plurals, charsets
+       (which messages are examined for non-ASCII text).
    * - ``t_msgfmt_mo.sh``
      - 32
      - ``.mo`` layout, hash sizes, sorting, byte orders, alignment, a
        byte-exact catalog.
    * - ``t_msgfmt_check.sh``
-     - 76
-     - Format, header and plural checks (``tests/fmtcases.tbl``).
+     - 86
+     - C format, header and plural checks (``tests/fmtcases.tbl``), plural
+       entries that are not written, the number of plural forms, fuzzy
+       entries with ``-f``.
+   * - ``t_msgfmt_formats.sh``
+     - 200
+     - The other format types (``tests/fmttypes.tbl``), flag handling,
+       plural leniency per type.
    * - ``t_msgfmt_options.sh``
      - 101
      - Options, statistics, merging, modes, errors, ``--version``.
@@ -660,14 +835,19 @@ generates large catalogs.
      - 12
      - Lookups through the C library's libintl.
    * - ``t_diff_msgfmt.sh``
-     - 189
+     - 225
      - Byte-for-byte comparison of catalogs with the reference.
    * - ``t_diff_stats.sh``
-     - 126
+     - 171
      - ``--statistics`` text.
    * - ``t_diff_check.sh``
-     - 321
-     - ``-c`` verdicts and diagnostic locations, syntax errors.
+     - 348
+     - ``-c`` verdicts and diagnostic locations, syntax errors, for every
+       catalog of ``tests/data``.
+   * - ``t_diff_formats.sh``
+     - 168
+     - The rows of ``tests/fmttypes.tbl`` and a mixed catalog: exit status,
+       number of errors and their lines.
    * - ``t_diff_standins.sh``
      - 47
      - Exit statuses and files created by the stand-ins.
@@ -684,7 +864,8 @@ generates large catalogs.
      - Standard output and exit status of ``gettext`` and ``ngettext``.
 
 Results in the base container (gcc 15, C library 2.42, gettext 0.26 as
-reference): 572 checks without ``MSGC_DIFF`` and 1678 with it, all passing.
+reference, found first in ``PATH``): 793 checks without ``MSGC_DIFF`` and
+2175 with it, all passing.
 The build has no warnings with ``-std=c99 -Wall -Wextra -pedantic`` at
 ``-O0``, ``-O2`` and ``-O3``, and with ``-Wshadow -Wstrict-prototypes
 -Wmissing-prototypes -Wformat=2``. The whole suite, differential tests
@@ -726,13 +907,21 @@ The test needs a locale other than ``C`` (because the C library ignores
 Known gaps
 ==========
 
-* Only ``c-format`` entries are checked. The ``python-format`` check, the
-  checks for other format flags, and the accelerator check are missing.
-* ``msgfmt -c`` is stricter than the reference for plural entries whose
-  header lacks ``Plural-Forms`` (the reference accepts them with
-  warnings), and the checks of format types other than ``c-format`` are
-  missing, so some catalogs that the reference rejects with ``-c`` are
-  accepted.
+* The format types listed under "Format types that are not checked" are
+  not checked, and neither are the accelerator check (``--check-accelerators``)
+  and the other checks of ``--check-domain`` and ``--check-compatibility``.
+* The parsers of the printf variants and of the compiler formats were
+  compared with the reference on tens of thousands of generated strings
+  per type; the differences that remain are rare spellings, for example
+  a percent sign with flags and a number in a librep string
+  (``%1$-0.0%``).
+* The reference reads every string of a catalog with the charset of the
+  header in mind and rejects byte sequences that are not valid in it
+  (``invalid multibyte sequence``) in all entries, also untranslated and
+  fuzzy ones and with ``--no-convert``. msgc does this for the charsets
+  of `Multibyte charsets`_ only, and finds other errors when the messages
+  that are written are converted. A raw invalid byte in an untranslated
+  entry of a UTF-8 or EUC-JP catalog is therefore accepted.
 * A translation such as ``"%I %<PRId64>"``, where a flag ``I`` is followed
   by a space and the directive is not otherwise valid, is segmented
   differently from the reference: msgc finds no segment, the reference
