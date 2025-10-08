@@ -81,8 +81,9 @@ if "$CC" -std=c99 -Wall -Wextra -pedantic -Werror -DENABLE_NLS=1 \
 		LANGUAGE=xx LC_ALL=$l ./rts "$T/sd/rt" full >rts.out 2>&1
 		rc=$?
 		[ "$rc" -ne 77 ] && [ "$(sed -n 2p rts.out)" = "ilosc=42" ] && break
+		LOC=
 	done
-	if [ "$rc" -eq 77 ]; then
+	if [ -z "$LOC" ]; then
 		printf '# %s: runtime skipped (no usable locale)\n' "$TESTNAME"
 	else
 		reader=$(sed -n 1p rts.out)
@@ -164,6 +165,16 @@ lacks_text "pot-date: fuzzy header" "POT-Creation-Date" p10.out
 # --- charsets with 0x5C as second byte
 for cs in big5 big5hkscs gbk gb18030 sjis cp932 johab; do
 	f=mb_$cs.po
+	_csname=$(printf '%s' "$cs" | tr '[:lower:]' '[:upper:]')
+	[ "$_csname" = "SJIS" ] && _csname=SHIFT_JIS
+	[ "$_csname" = "BIG5HKSCS" ] && _csname=BIG5-HKSCS
+	_probe=A
+	[ "$_csname" = "CP932" ] && _probe='\207\100'
+	printf '#include <iconv.h>\nint main(void){iconv_t d=iconv_open("UTF-8","%s");if(d==(iconv_t)-1)return 1;char in[]="%s",out[16],*ip=in,*op=out;size_t il=sizeof(in)-1,ol=sizeof(out);if(iconv(d,&ip,&il,&op,&ol)==(size_t)-1){iconv_close(d);return 1;}iconv_close(d);return 0;}\n' "$_csname" "$_probe" >cs_chk.c
+	if "$CC" -std=c99 cs_chk.c -o cs_chk 2>/dev/null && ! ./cs_chk; then
+		printf '# mbcs: %s skipped (charset unsupported by C library iconv)\n' "$cs"
+		continue
+	fi
 	rc_is "mbcs: $f compiles" 0 "$MSGFMT" -c -o "$cs.mo" "$f"
 	"$MSGUNFMT" "$cs.mo" >"$cs.out" 2>/dev/null
 	eq_file "mbcs: $f read back" "$(expected mb_$cs.out)" "$cs.out"

@@ -40,10 +40,10 @@ for l in en_US.UTF-8 en_US.utf8 de_DE.UTF-8 de_DE.utf8 C.UTF-8 C.utf8; do
 	LOC=$l
 	run default
 	rc=$?
-	[ $rc -eq 77 ] && continue
-	[ "$(sed -n 1p default.out)" = "hello: witaj" ] && break
+	[ $rc -ne 77 ] && [ "$(sed -n 1p default.out)" = "hello: witaj" ] && break
+	LOC=
 done
-if [ $rc -eq 77 ]; then
+if [ -z "$LOC" ]; then
 	printf '# %s: skipped (no usable locale)\n' "$TESTNAME"
 	finish
 	exit
